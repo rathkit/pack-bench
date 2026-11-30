@@ -7,7 +7,7 @@
 // channel the tool's own client listens to (server-sent events or a WebSocket). What the page then does with it is not measured.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, basename, extname } from 'node:path';
-import { here, RK, pkgBin, esbuildBinary, parcel3Binary, workloads } from './lib.mjs';
+import { here, RK, pkgBin, esbuildBinary, parcel3Binary, workloads, packTsconfig } from './lib.mjs';
 import { copyProject } from './rebuild.mjs';
 import { Running, sleep } from './procs.mjs';
 
@@ -33,7 +33,7 @@ const webpackLike = ({ entry, root, dir, port, meta, rules, mode = 'development'
 
 // Each tool: the command, the script the page names, and how to listen for its update notices.
 export const devTools = {
-  rathkit: ({ entry, port }) => ({ spec: { cmd: RK, args: ['serve', entry, '--port', String(port), '--host', HOST, '--no-config', '--hmr', '--platform-browser', '--define', 'process.env.NODE_ENV="development"'] }, script: null, ready: (page) => !page.includes(`/${entry}"`) && /src="\/[^"]+\.js"/.test(page), channel: { kind: 'sse', path: '/__rathkit/events', hit: (m) => ['hmr', 'full-reload', 'css-update'].includes(m.type) } }),
+  rathkit: ({ entry, root, port, meta }) => ({ spec: { cmd: RK, args: ['serve', entry, '--port', String(port), '--host', HOST, '--no-config', ...packTsconfig(root, meta), '--hmr', '--platform-browser', '--define', 'process.env.NODE_ENV="development"'] }, script: null, ready: (page) => !page.includes(`/${entry}"`) && /src="\/[^"]+\.js"/.test(page), channel: { kind: 'sse', path: '/__rathkit/events', hit: (m) => ['hmr', 'full-reload', 'css-update'].includes(m.type) } }),
   esbuild: ({ entry, root, dir, port }) => ({ spec: { cmd: esbuildBinary(), args: [entry, '--bundle', '--format=esm', '--platform=browser', `--outdir=${join(root, 'out')}`, `--servedir=${root}`, `--serve=${HOST}:${port}`, '--watch=forever', '--log-level=error', '--define:process.env.NODE_ENV="development"', '--loader:.js=jsx'] }, script: `/out/${basename(entry, extname(entry))}.js`, channel: { kind: 'sse', path: '/esbuild', event: 'change', hit: () => true } }),
   vite: ({ root, dir, port, entry }) => {
     const config = join(dir, 'vite.config.mjs');

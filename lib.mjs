@@ -8,12 +8,12 @@ export const here = dirname(fileURLToPath(import.meta.url));
 export const RK = process.env.RATHKIT_PACK_BIN ?? join(here, '..', 'target', 'release', 'rkp');
 
 // Every workload: its entry; `run` (the output can run under Node, so what it prints is compared); `ts` (TypeScript, so it is type-checked in the
-// build-plus-check table); `jsx` (the JSX import source); `edit` (the project file that the rebuild and HMR measurements change); `web` (can be served to a browser,
+// build-plus-check table); `library` (it prints nothing, so the names its output exports are compared); `jsx` (the JSX import source); `edit` (the project file that the rebuild and HMR measurements change); `web` (can be served to a browser,
 // that is, it does not need Node's own modules). Names are the keys of results.json rows.
 export const workloads = {
   ts5: { entry: 'inputs/ts5.js', run: true, edit: 'inputs/ts5.js', web: false, webNote: 'the TypeScript compiler is a library for Node with no page to serve: it needs fs, path, os and other Node modules, which each tool would have to be set up to stub differently' },
   three: { entry: 'inputs/three.js', run: false, edit: 'inputs/three.js', web: true },
-  lodash: { entry: 'inputs/lodash.js', run: false, edit: 'inputs/lodash.js', web: true },
+  lodash: { entry: 'inputs/lodash.js', run: true, library: true, edit: 'inputs/lodash.js', web: true },
   react: { entry: 'inputs/react.js', run: true, edit: 'inputs/react.js', web: true },
   rxjs: { entry: 'inputs/rxjs.js', run: true, edit: 'inputs/rxjs.js', web: true },
   app1500: { entry: 'inputs/generated/app1500/main.js', run: true, edit: 'inputs/generated/app1500/m750.js', web: true },
@@ -64,7 +64,8 @@ const extensions = "['.ts', '.tsx', '.js', '.mjs', '.json']";
 // Pack looks for tsconfig.json from the working directory, not from the entry; the other tools that read a tsconfig look from each file, so for a workload with its own
 // tsconfig.json (`buildConfig`) Pack is given that file, which is what running it in the project folder would do. `conditions` are package export conditions that
 // a tool that does not add `node` for a Node build is asked to use (Pack, Vite); the others add it themselves.
-const packConfig = (root, meta = {}) => [...(meta.buildConfig ? ['--tsconfig', join(root, meta.buildConfig)] : []), ...(meta.conditions ?? []).flatMap((c) => ['--condition', c])];
+export const packTsconfig = (root, meta = {}) => (meta.buildConfig ? ['--tsconfig', join(root, meta.buildConfig)] : []);
+const packConfig = (root, meta = {}) => [...packTsconfig(root, meta), ...(meta.conditions ?? []).flatMap((c) => ['--condition', c])];
 // How each tool is started. `c` is { entry, out, minify, map, dir, root, meta, production, watch }: `root` is the folder the entry is under (the folder of
 // this file for a build; a writable copy for a rebuild run), `dir` is a folder for the tool's config and cache.
 export const createTools = ({ production }) => {
@@ -136,7 +137,8 @@ export const createTools = ({ production }) => {
     },
     parcel3: (c) => {
       const p = parcelCase(c);
-      return { cmd: parcel3Binary(), args: [c.watch ? 'watch' : 'build', p.entryPath, ...p.flags], produced: p.produced };
+      // `parcel watch` of Parcel 3 does not minify or scope-hoist unless it is given --optimize (`parcel build` does by default).
+      return { cmd: parcel3Binary(), args: [c.watch ? 'watch' : 'build', p.entryPath, ...p.flags, ...(c.watch && c.minify ? ['--optimize'] : [])], produced: p.produced };
     },
   };
   return tools;

@@ -26,9 +26,12 @@ benchmark, or `pnpm install`, outside it.
 - **What is compared:** the same entry, producing one ES module file for Node, with `process.env.NODE_ENV` defined as
   `"production"` in every tool (`--env none` leaves it out), in three modes: plain, minified, and minified with a source map.
 - **Do the outputs work:** each output that can run is run, and what it prints is compared with the first tool's output
-  (`same` / `fails` / `DIFFERENT`). three.js needs a browser and lodash-es prints nothing, so they are timed but not run.
+  (`same` / `fails` / `DIFFERENT`). lodash-es is a library that prints nothing, so the names its output exports are compared instead
+  (an output that exports nothing is `fails`). three.js needs a browser, so it is timed but not run.
 - **Parcel:** both versions build from the `targets` in `package.json` (Node, ES module, `node_modules` included). Parcel 2 is
   run with `--no-cache`. Parcel 3 is run as its native executable. Without `--optimize` Parcel neither minifies nor scope-hoists.
+  `parcel watch` of Parcel 3 does that only when it is given `--optimize`, so the minified rebuild is run with it; even so its watch
+  builds with development package exports, so some of its watch outputs are a few percent larger than its build's.
 - **Other tools** use the options in `run.mjs` (for rspack, a config with `builtin:swc-loader` for TypeScript; for Vite,
   library mode), not tuned beyond that.
 - **webpack and Rollup:** webpack runs in production mode with `swc-loader` for TypeScript and its own default minimizer
@@ -55,16 +58,18 @@ benchmark, or `pnpm install`, outside it.
   `packageExports` resolver option on (`package.json`), without which it cannot resolve packages that only have `exports`.
 - **Warm rebuild (`--rebuild`):** each tool runs in its own watch mode on a writable copy of the project (in plain and in minified
   mode); the first build is waited for, then one project file is changed again and again (7 times), and the time from writing the
-  file to the output holding the change is taken (the output file is polled every 2 ms). Each tool uses its default watcher:
-  Pack polls the files it read every 80 ms and waits 40 ms more for writes to settle, so its figure includes up to 120 ms of that;
-  the others use the operating system's file events, except esbuild, which scans for changes in rounds. Parcel 2 has no minified
+  file to the output holding the change is taken (the output file is polled every 2 ms). The file must then stay unchanged for
+  50 ms, and the time is that of its last change, so a tool that writes its output in pieces is timed to the last piece. After the
+  last change the output's size is recorded and it is run and compared as in the build table (`runs`); the report marks a time
+  whose output does not do what the others do. Each tool uses its default watcher: Pack, Parcel and the Node tools use the
+  operating system's file events, and esbuild scans for changes in rounds. Parcel 2 has no minified
   watch mode and shows n/a there.
 - **Server start and HMR latency (`--dev`):** for the tools that have a development server (Pack `serve --hmr`, esbuild
   `--serve`, Vite, webpack with webpack-dev-server, rspack with `rspack serve`, Parcel 2 and Parcel 3 `serve`; rolldown and Rollup
   have none). No browser is used: a page load is imitated by asking for the page, the scripts it names and (for Vite, which does not bundle) every module those
   import, six requests at a time; the server is started when all are answered. HMR latency is from writing a change to a module that
   already accepts its own update to the update notice on the tool's own event channel; what the page then does with it is not
-  measured. The TypeScript compiler workload is not served: it is a library for Node with no page, it needs `fs`, `path`, `os` and other
+  measured, and the served code is not run. Pack is given the workload's `tsconfig.json` where the build is. The TypeScript compiler workload is not served: it is a library for Node with no page, it needs `fs`, `path`, `os` and other
   Node modules, and each tool would have to be set up to stub them in its own way. Parcel is given the `packageExports` resolver
   setting the build uses (without it it cannot resolve packages that only have `exports`). webpack and rspack leave `node:` imports
   as empty externals (webpack cannot read them for a browser target, and Svelte's server runtime names one), and the
@@ -128,12 +133,13 @@ node tools/report.mjs published/<file>.json --into ../pack/docs/benchmarks.md
 Check out the bench commit named in the figure, build Pack at the commit it names, and run with the same `--tools` and the same
 `CPUSET`. Output sizes are deterministic and must match cell for cell; times should keep their order.
 
-## Results schema (`schema: 3`)
+## Results schema (`schema: 4`)
 
 `date`, `pack.{version,sha256,commit}`, `bench.{commit,imageId,launch,rootfs}`, `node`, `tools.{esbuild,rolldown,rspack,vite,parcel2,parcel3}` (and `tools.{webpack,rollup}` when those were run),
 `machine.{cpu,logicalCpus,cpuset,memoryLimit,kernel,note}`, `load.{before,after}` (`/proc/loadavg`), `env`, `runs`, `modes`, `argv`, `rows`,
 and, when the flags were given, `rebuild` (with `rebuildModes`, `edits`), `dev` (with `devNotes`) and `typecheck`, each with the versions of what it used
-(`tools.{typescript,tsCheckerRspackPlugin,forkTsCheckerWebpackPlugin,webpackDevServer,rspackDevServer}`). Schema 2 files (build tables only) are still accepted.
+(`tools.{typescript,tsCheckerRspackPlugin,forkTsCheckerWebpackPlugin,webpackDevServer,rspackDevServer}`). Schema 4 adds `bytes` and `runs` to every finished rebuild row. Schema 2 files (build tables only) and schema 3 files are still
+accepted.
 `tools/check-results.mjs` fails on any missing field, on fewer than 7 runs, or on a `bench.commit` that is not on `origin/main`.
 
 ## Bumping a version or a digest

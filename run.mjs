@@ -21,7 +21,7 @@ import os from 'node:os';
 import { join, dirname } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { here, RK, workloads, createTools, toolVersions, toolExecutables } from './lib.mjs';
-import { measureRebuild } from './rebuild.mjs';
+import { measureRebuild, runOutput, verdict } from './rebuild.mjs';
 import { measureDev, devTools, noDevServer } from './dev.mjs';
 import { measureCheck, measureTsc, setups } from './typecheck.mjs';
 
@@ -130,9 +130,11 @@ const rows = [], rebuild = [], dev = [], typecheck = [];
 const save = () => {
   mkdirSync(dirname(resultsFile), { recursive: true });
   const extra = { ...(doRebuild ? { rebuild, rebuildModes, edits } : {}), ...(doDev ? { dev, devNotes: noDevServer, devSkipped: Object.fromEntries(Object.entries(workloads).filter(([n, m]) => !m.web && (!only.length || only.includes(n))).map(([n, m]) => [n, m.webNote ?? 'not served to a browser'])) } : {}), ...(doCheck ? { typecheck } : {}) };
-  writeFileSync(resultsFile, JSON.stringify({ schema: 3, ...metadata(), load: { before: loadBefore, after: readLoad() }, env, runs, modes: modeNames, argv: process.argv.slice(2), rows, ...extra }, null, 1));
+  writeFileSync(resultsFile, JSON.stringify({ schema: 4, ...metadata(), load: { before: loadBefore, after: readLoad() }, env, runs, modes: modeNames, argv: process.argv.slice(2), rows, ...extra }, null, 1));
 };
 const fmt = (r) => (r.failed ? `FAILED ${r.failed}` : `med ${r.med?.toFixed(1)} ms  min ${r.min?.toFixed(1)} ms  rss ${r.rss?.toFixed(0)} MB`);
+// What a workload's program prints, from the first output of the build table that printed something; the rebuild measurements compare with it.
+const printedBy = {};
 for (const [name, meta] of Object.entries(workloads)) {
   const entry = meta.entry;
   if (only.length && !only.includes(name)) continue;
@@ -166,11 +168,11 @@ for (const [name, meta] of Object.entries(workloads)) {
       }
       let runs_ = '-';
       if (!failed && meta.run) {
-        const r = spawnSync(process.execPath, [out], { encoding: 'utf8', timeout: 60000 });
-        const printed = r.status === 0 ? r.stdout : null;
+        const printed = runOutput(out, meta);
         if (printed !== null && printed.trim() !== '' && reference === null) reference = printed;
+        printedBy[name] ??= reference;
         // A program that prints nothing, where the others print something, does not count as having worked.
-        runs_ = printed === null || printed.trim() === '' ? 'fails' : printed === reference ? 'same' : 'DIFFERENT';
+        runs_ = verdict(printed, reference);
       }
       const size = failed ? null : sizeOf(dir);
       const row = { name, mode, tool, min: failed ? null : Math.min(...times), med: failed ? null : median(times), rss: failed ? null : Math.max(...rss) / 1024, size, runs: runs_, failed };
@@ -180,11 +182,19 @@ for (const [name, meta] of Object.entries(workloads)) {
   }
   save();
   if (doRebuild) {
+    // Without a build table, Pack's own build of the unchanged project gives the reference.
+    if (meta.run && !printedBy[name]) {
+      const dir = join(workDir, 'out', `${name}-reference`);
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(dir, { recursive: true });
+      const out = join(dir, 'out.mjs');
+      if (run(tools.rathkit({ entry, out, minify: false, map: false, dir, meta }), here).ok) printedBy[name] = runOutput(out, meta);
+    }
     for (const mode of rebuildModes) {
       for (const tool of selected) {
-        const r = await measureRebuild({ tool, name, meta, mode, tools, workDir, edits }).catch((e) => ({ start: null, times: [], rss: null, failed: `harness: ${e.message}` }));
+        const r = await measureRebuild({ tool, name, meta, mode, tools, workDir, edits, reference: printedBy[name] ?? null }).catch((e) => ({ start: null, times: [], rss: null, failed: `harness: ${e.message}` }));
         rebuild.push({ name, mode, tool, ...r });
-        console.log(`${name.padEnd(9)} rebuild ${mode.padEnd(7)} ${tool.padEnd(8)} ${r.unsupported ? 'n/a: ' + r.unsupported : r.failed && !r.times.length ? 'FAILED ' + r.failed : `first build ${r.start?.toFixed(0)} ms, rebuild ${fmt(r)}${r.failed ? ` (${r.failed})` : ''}`}`);
+        console.log(`${name.padEnd(9)} rebuild ${mode.padEnd(7)} ${tool.padEnd(8)} ${r.unsupported ? 'n/a: ' + r.unsupported : r.failed && !r.times.length ? 'FAILED ' + r.failed : `first build ${r.start?.toFixed(0)} ms, rebuild ${fmt(r)}  out ${r.bytes ?? '-'} B  runs ${r.runs}${r.failed ? ` (${r.failed})` : ''}`}`);
         save();
       }
     }

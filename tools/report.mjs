@@ -1,4 +1,4 @@
-// Turns a results.json (schema 2) into the Markdown of Pack's docs/benchmarks.md.
+// Turns a results.json (schema 2 to 4) into the Markdown of Pack's docs/benchmarks.md.
 //   node tools/report.mjs FILE.json                 print the Machine paragraph and the tables
 //   node tools/report.mjs FILE.json --into PATH     replace what is between <!-- pack-bench:begin --> and <!-- pack-bench:end --> in PATH
 //   node tools/report.mjs --self-test               run on tools/fixtures/results.json (for CI)
@@ -77,6 +77,10 @@ export const report = (res) => {
 };
 
 const fmtMs = (v) => (v >= 100 ? v.toFixed(0) : v.toFixed(1));
+// A time for an output that does not do what the others do is not comparable, and says so.
+const broken = (runs) => runs === 'fails' || runs === 'DIFFERENT';
+const mark = (cell, runs) => (broken(runs) ? `${cell} †` : cell);
+const markNote = '† The output does not run, or does not print (for a library, export) what the others do, so this time is not comparable with theirs.';
 // The sections that came with schema 3: warm rebuild, server start and HMR latency, and build plus type check. Each is its own table, never mixed with the build tables.
 const extraSections = (res) => {
   const parts = [];
@@ -88,23 +92,26 @@ const extraSections = (res) => {
     for (const mode of res.rebuildModes) {
       parts.push(`${modeTitles[mode] ?? mode}:`, '', `| | ${tools.map((t) => labels[t]).join(' | ')} |`, `|---|${tools.map(() => '---').join('|')}|`);
       for (const w of names.filter((n) => res.rebuild.some((r) => r.name === n))) {
-        parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, mode, t); return !r || !r.times?.length ? (r?.unsupported ? 'n/a' : 'failed') : fmtMs(r.med) + (r.failed ? '*' : ''); }).join(' | ')} |`);
+        parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, mode, t); return !r || !r.times?.length ? (r?.unsupported ? 'n/a' : 'failed') : mark(fmtMs(r.med) + (r.failed ? '*' : ''), r.runs); }).join(' | ')} |`);
       }
       parts.push('');
     }
     const first = res.rebuild.filter((r) => r.mode === res.rebuildModes[0] && r.start != null);
     parts.push(`Each tool runs in its own watch mode on a writable copy of the project, the first build is waited for, then one file of the project is changed ${res.edits} times (each change appends one statement), and the time from writing the file to the output file holding the statement is taken; the median of the ${res.edits} is shown. ${first.length ? '' : ''}`.trim());
+    if (res.rebuild.some((r) => broken(r.runs))) parts.push('', markNote);
   }
   if (res.dev?.length) {
     const tools = Object.keys(labels).filter((t) => res.dev.some((r) => r.tool === t));
     const get = (w, t) => res.dev.find((r) => r.name === w && r.tool === t);
+    const libraryRuns = (w, t) => (w === 'lodash' ? res.rows.find((r) => r.name === w && r.tool === t && broken(r.runs))?.runs : undefined);
     const skipped = names.filter((n) => res.devSkipped?.[n]);
     const rows = names.filter((n) => skipped.includes(n) || res.dev.some((r) => r.name === n));
     parts.push('', '## Development server: start and HMR latency (median ms, lower is better)', '', 'Start, until the page and every module it imports have been answered:', '', `| | ${tools.map((t) => labels[t]).join(' | ')} |`, `|---|${tools.map(() => '---').join('|')}|`);
-    for (const w of rows) parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, t); return skipped.includes(w) ? 'n/a' : !r || !r.start?.length ? 'failed' : fmtMs(r.startMed); }).join(' | ')} |`);
+    for (const w of rows) parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, t); return skipped.includes(w) ? 'n/a' : !r || !r.start?.length ? 'failed' : mark(fmtMs(r.startMed), libraryRuns(w, t)); }).join(' | ')} |`);
     parts.push('', 'HMR latency, from writing a change to a module that accepts it to the update notice (the kind of notice is in the second table):', '', `| | ${tools.map((t) => labels[t]).join(' | ')} |`, `|---|${tools.map(() => '---').join('|')}|`);
-    for (const w of rows) parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, t); return skipped.includes(w) ? 'n/a' : !r || !r.hmr?.length ? (r?.hmrFailed ? 'failed' : 'none') : fmtMs(r.hmrMed) + (r.hmrFailed ? '*' : ''); }).join(' | ')} |`);
+    for (const w of rows) parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = get(w, t); return skipped.includes(w) ? 'n/a' : !r || !r.hmr?.length ? (r?.hmrFailed ? 'failed' : 'none') : mark(fmtMs(r.hmrMed) + (r.hmrFailed ? '*' : ''), libraryRuns(w, t)); }).join(' | ')} |`);
     parts.push('', `Notice kinds: ${tools.map((t) => `${labels[t]} ${[...new Set(res.dev.filter((r) => r.tool === t && r.hmrType).map((r) => r.hmrType))].join('/') || 'none'}`).join('; ')}. Without a development server: ${Object.entries(res.devNotes ?? {}).map(([t, n]) => `${labels[t] ?? t} (${n})`).join('; ')}.`);
+    if (rows.some((w) => tools.some((t) => libraryRuns(w, t)))) parts.push('', markNote);
     // Cells that failed, with the reason (the tool's own message is kept in the results file).
     const reasons = {
       'parcel2:app1500': 'Parcel 2 stops with an internal assertion error in its bundler',
@@ -154,6 +161,14 @@ if (args.includes('--self-test')) {
       if (!md.includes(expect)) throw new Error(`report of ${file} lacks: ${expect}`);
     }
   }
+  // schema 4: a finished rebuild must say what its output weighed and whether it ran, and a time for a broken output is marked.
+  const four = JSON.parse(readFileSync(join(here, 'fixtures', 'results3.json'), 'utf8'));
+  four.schema = 4;
+  if (!problems(four, { noGit: true }).some((p) => p.includes('no bytes or runs'))) throw new Error('schema 4 without bytes and runs was accepted');
+  for (const r of four.rebuild) Object.assign(r, { bytes: 1, runs: 'same' });
+  if (problems(four, { noGit: true }).length || report(four).includes('†')) throw new Error('a complete schema 4 file was refused or marked');
+  four.rebuild.find((r) => r.times?.length).runs = 'fails';
+  if (!report(four).includes(' † |')) throw new Error('the time of a broken output is not marked');
   console.log('report: self-test ok');
 } else if (args.length) {
   const into = args.indexOf('--into') >= 0 ? args[args.indexOf('--into') + 1] : null;

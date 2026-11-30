@@ -1,8 +1,10 @@
 // Warm rebuild: the tool is started in its own watch mode on a writable copy of the project, the first build is waited for, then one project file is
 // changed again and again; the time from writing the file to the output holding the change is the rebuild time. Nothing is read from the tool's
-// log: only the output file is looked at, the same way for every tool.
-import { cpSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync, copyFileSync, existsSync } from 'node:fs';
+// log: only the output file is looked at, the same way for every tool. Afterwards the last output is measured and, where it can be, run.
+import { cpSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join, dirname, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { here } from './lib.mjs';
 import { Running, sleep } from './procs.mjs';
 
@@ -33,26 +35,43 @@ const stamp = (file) => {
     return null;
   }
 };
-// Wait until `file` exists and holds text that `test` accepts; polls the file's time and size every 2 ms and reads it only when those changed.
-const waitFor = async (file, test, ms, running) => {
+// Wait until `file` holds text that `test` accepts and then stays unchanged for `quietMs`: a tool may write its output in pieces, and the piece
+// with the change need not be the last. The time returned is that of the last change seen, so the quiet wait is not part of it. Polls the file's
+// time and size every 2 ms and reads it only when those changed.
+export const waitFor = async (file, test, ms, running, quietMs = 50) => {
   const end = hr() + ms;
   let seen = null;
+  let found = null;
   while (hr() < end) {
-    if (running && running.code !== undefined && running.code !== null) return null;
     const now = stamp(file);
-    if (now && now !== seen) {
+    if (now !== seen) {
       seen = now;
+      found = null;
       try {
-        if (test(readFileSync(file, 'utf8'))) return hr();
+        if (now && test(readFileSync(file, 'utf8'))) found = hr();
       } catch {}
-    }
+    } else if (found !== null && hr() - found >= quietMs) return found;
+    if (found === null && running && running.code !== undefined && running.code !== null) return null;
     await sleep(2);
   }
   return null;
 };
 
-// opts: tool, name, meta, mode ('plain' | 'minify'), tools (createTools result), workDir, edits, settleMs
-export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, edits = 7, settleMs = 800, firstMs = 180000, editMs = 60000 }) => {
+// Run an output, from a copy named .mjs beside the other files of its folder, and return what it printed; for a library, the names it exports,
+// one on a line. null: it did not run to the end.
+export const runOutput = (file, meta) => {
+  const copy = join(dirname(file), 'rk-run.mjs');
+  copyFileSync(file, copy);
+  const args = meta.library ? ['--input-type=module', '-e', `console.log(Object.keys(await import(${JSON.stringify(pathToFileURL(copy).href)})).sort().join('\\n'))`] : [copy];
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 28 });
+  rmSync(copy, { force: true });
+  return r.status === 0 ? r.stdout : null;
+};
+// An output is compared with what a reference output printed.
+export const verdict = (printed, reference) => (printed === null || printed.trim() === '' ? 'fails' : printed === reference ? 'same' : 'DIFFERENT');
+
+// opts: tool, name, meta, mode ('plain' | 'minify'), tools (createTools result), workDir, edits, settleMs, reference (what the build's output printed)
+export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, edits = 7, settleMs = 800, firstMs = 180000, editMs = 60000, reference = null }) => {
   const key = `${name}-${mode}-${tool}`;
   const proj = join(workDir, 'watch', key);
   const dir = join(workDir, 'watch-out', key);
@@ -65,7 +84,7 @@ export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, e
   const watched = spec.produced ?? out;
   const editFile = join(proj, meta.edit);
   const original = readFileSync(editFile, 'utf8');
-  const result = { start: null, times: [], rss: null, failed: null };
+  const result = { start: null, times: [], rss: null, failed: null, bytes: null, runs: '-' };
   const t0 = hr();
   const running = new Running(spec, { cwd: proj });
   try {
@@ -89,6 +108,10 @@ export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, e
     }
     running.sample();
     result.rss = running.maxOne / 1024;
+    if (result.times.length === edits) {
+      result.bytes = statSync(watched).size;
+      if (meta.run && reference !== null) result.runs = verdict(runOutput(watched, meta), reference);
+    }
   } catch (e) {
     result.failed = String(e.message ?? e);
   } finally {
