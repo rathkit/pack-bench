@@ -45,6 +45,13 @@ export const summarize = (cells) => {
   return { first, of, bars };
 };
 
+/** The exact version of a tool as the results file records it, without the packages named after it. */
+export const versionOf = (res, tool) => {
+  const version = String(tool === pack ? res.pack.version.replace(/^rkp /, '') : res.tools?.[tool] ?? '').split(' ')[0];
+  if (!version) throw new Error(`the results file records no version for ${tool}`);
+  return version;
+};
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const times = (v) => `${v >= 10 ? v.toFixed(0) : v.toFixed(2)}×`;
 const dark = '--rk-surface:#191919;--rk-text:#efefef;--rk-muted:#a6a6a6;--rk-pack:#338ced;--rk-other:#666666';
@@ -53,7 +60,7 @@ const style = `<style>
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rk-chart{${dark}}}
 :root[data-theme="dark"] .rk-chart{${dark}}
 .rk-chart .bg{fill:var(--rk-surface)}.rk-chart text{fill:var(--rk-text);font-size:12px}.rk-chart .h{font-size:17px;font-weight:700}
-.rk-chart .m{fill:var(--rk-muted);font-size:11px}.rk-chart .b{font-weight:700}.rk-chart .pack{fill:var(--rk-pack)}.rk-chart .other{fill:var(--rk-other)}
+.rk-chart .m{fill:var(--rk-muted);font-size:11px}.rk-chart .v{fill:var(--rk-muted);font-size:10px}.rk-chart .b{font-weight:700}.rk-chart .pack{fill:var(--rk-pack)}.rk-chart .other{fill:var(--rk-other)}
 </style>`;
 const width = 360;
 const frame = (height, label, body) => `<svg xmlns="http://www.w3.org/2000/svg" class="rk-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">${style}<rect class="bg" width="${width}" height="${height}" rx="8"/>${body}</svg>\n`;
@@ -65,15 +72,16 @@ const source = (res, file) => [`Pack ${res.pack.version.replace(/^rkp /, '')} ·
 export const chart = (res, file, m) => {
   const s = summarize(m.cells(res));
   const max = Math.max(...s.bars.map((b) => b.ratio));
-  const top = 94, row = 24;
+  const top = 94, row = 30;
   let body = text(16, 28, m.title, 'h') + text(16, 46, `${m.what}.`, 'm') + text(16, 61, 'Lower is better; Pack = 1.00×.', 'm') + text(16, 79, `Pack first on ${s.first} of ${s.of} workloads.`, 'b');
   s.bars.forEach((b, i) => {
     const y = top + i * row, mine = b.tool === pack, w = Math.max(2, (b.ratio / max) * 180);
-    body += `<g><title>${esc(`${labels[b.tool]}: ${times(b.ratio)} Pack's figure, ${b.n} workloads`)}</title>${text(104, y + 12, labels[b.tool], mine ? 'b' : '', 'end')}${bar(112, y, w, 16, mine ? 'pack' : 'other')}${text(112 + w + 6, y + 12, times(b.ratio), mine ? 'b' : '')}</g>`;
+    const version = versionOf(res, b.tool);
+    body += `<g><title>${esc(`${labels[b.tool]} ${version}: ${times(b.ratio)} Pack's figure, ${b.n} workloads`)}</title>${text(104, y + 10, labels[b.tool], mine ? 'b' : '', 'end')}${text(104, y + 22, version, 'v', 'end')}${bar(112, y + 4, w, 16, mine ? 'pack' : 'other')}${text(112 + w + 6, y + 16, times(b.ratio), mine ? 'b' : '')}</g>`;
   });
   let y = top + s.bars.length * row + 14;
   for (const line of ['Geometric mean over the workloads both tools completed.', ...(m.note ?? []), ...source(res, file)]) { body += text(16, y, line, 'm'); y += 15; }
-  return frame(y, `${m.title}: Pack first on ${s.first} of ${s.of} workloads. ${s.bars.map((b) => `${labels[b.tool]} ${times(b.ratio)}`).join(', ')}.`, body);
+  return frame(y, `${m.title}: Pack first on ${s.first} of ${s.of} workloads. ${s.bars.map((b) => `${labels[b.tool]} ${versionOf(res, b.tool)}: ${times(b.ratio)}`).join(', ')}.`, body);
 };
 
 export const scoreboard = (res, file) => {
@@ -94,7 +102,7 @@ export const table = (res, file) => {
   for (const m of measures) {
     const s = summarize(m.cells(res));
     if (!s.of) continue;
-    out.push('', `## ${m.title}`, '', `${m.what}. Pack is first on ${s.first} of ${s.of} workloads. Lower is better.${m.note ? ` ${m.note.join(' ')}` : ''}`, '', '| Tool | Times Pack\'s figure (geometric mean) | Workloads compared |', '|---|---|---|', ...s.bars.map((b) => `| ${labels[b.tool]} | ${times(b.ratio)} | ${b.n} |`));
+    out.push('', `## ${m.title}`, '', `${m.what}. Pack is first on ${s.first} of ${s.of} workloads. Lower is better.${m.note ? ` ${m.note.join(' ')}` : ''}`, '', '| Tool | Times Pack\'s figure (geometric mean) | Workloads compared |', '|---|---|---|', ...s.bars.map((b) => `| ${labels[b.tool]} ${versionOf(res, b.tool)} | ${times(b.ratio)} | ${b.n} |`));
   }
   return out.join('\n') + '\n';
 };
@@ -113,6 +121,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'results3.json'), 'utf8'));
     const drawn = [scoreboard(fixture, 'results3.json'), ...measures.filter((m) => summarize(m.cells(fixture)).of).map((m) => chart(fixture, 'results3.json', m))];
     if (drawn.some((svg) => /NaN|undefined|Infinity/.test(svg))) throw new Error('a chart of the fixture holds a number that is none');
+    const named = { pack: { version: 'rkp 1.2.3' }, tools: { esbuild: '0.1.0 (with more)' } };
+    if (versionOf(named, pack) !== '1.2.3' || versionOf(named, 'esbuild') !== '0.1.0') throw new Error('versions');
+    let silent = true;
+    try { versionOf(named, 'vite'); } catch { silent = false; }
+    if (silent) throw new Error('a tool without a version was drawn');
     console.log('charts: self-test ok');
   } else {
     const out = args.indexOf('--out') >= 0 ? args[args.indexOf('--out') + 1] : null;
