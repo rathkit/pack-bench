@@ -1,0 +1,130 @@
+// Draws the charts of a published results file, so a chart cannot differ from the figures.
+//   node tools/charts.mjs published/FILE.json --out DIR      one SVG per measure, charts.md with the same numbers as text
+//   node tools/charts.mjs --self-test
+// A tool's bar is the geometric mean, over the workloads where both it and Pack have a comparable result, of its figure divided
+// by Pack's. A result that failed, or whose output does not do what the others do, is not compared.
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { broken, labels, libraryRuns } from './compare.mjs';
+
+const pack = 'rathkit';
+const inMode = (rows, mode) => (rows ?? []).filter((r) => r.mode === mode);
+const built = (res, mode, key) => inMode(res.rows, mode).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !broken(r.runs) ? key(r) : null }));
+const rebuilt = (res, mode) => inMode(res.rebuild, mode).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !broken(r.runs) ? r.med : null }));
+const served = (res, key) => (res.dev ?? []).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !libraryRuns(res, r.name, r.tool) ? key(r) : null }));
+
+export const measures = [
+  { id: 'build-time', title: 'Build time', what: 'Minified build', cells: (r) => built(r, 'minify', (x) => x.med) },
+  { id: 'build-memory', title: 'Build memory', what: 'Peak memory, minified build', cells: (r) => built(r, 'minify', (x) => x.rss) },
+  { id: 'size-minified', title: 'Output size', what: 'Minified bytes', cells: (r) => built(r, 'minify', (x) => x.size?.bytes), note: ["Includes the 1,500-module app, where rspack and","Rollup write far less (dead code Pack keeps)."] },
+  { id: 'size-gzip', title: 'Compressed size', what: 'Minified, gzip bytes', cells: (r) => built(r, 'minify', (x) => x.size?.gzip), note: ["Includes the 1,500-module app, where rspack and","Rollup write far less (dead code Pack keeps)."] },
+  { id: 'rebuild-minified', title: 'Rebuild, minified', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'minify') },
+  { id: 'rebuild-plain', title: 'Rebuild, plain', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'plain'), note: ["Parcel 3 does not optimize its plain output,","which is larger."] },
+  { id: 'dev-start', title: 'Dev server start', what: 'Until the page is answered', cells: (r) => served(r, (x) => x.startMed) },
+  { id: 'hot-update', title: 'Hot update', what: 'From a file change to the update notice', cells: (r) => served(r, (x) => x.hmrMed), note: ["The notices differ in kind between tools."] },
+];
+
+/** Pack's first places (a tie is not one) and every other tool's figure relative to Pack's. */
+export const summarize = (cells) => {
+  const names = [...new Set(cells.map((c) => c.name))];
+  const at = (name, tool) => cells.find((c) => c.name === name && c.tool === tool)?.value ?? null;
+  const tools = Object.keys(labels).filter((t) => cells.some((c) => c.tool === t));
+  let first = 0, of = 0;
+  for (const name of names) {
+    const mine = at(name, pack);
+    const others = tools.filter((t) => t !== pack).map((t) => at(name, t)).filter((v) => v != null);
+    if (!others.length) continue;
+    of++;
+    if (mine != null && mine < Math.min(...others)) first++;
+  }
+  const bars = tools.map((tool) => {
+    const ratios = names.map((n) => [at(n, tool), at(n, pack)]).filter(([a, b]) => a != null && b != null).map(([a, b]) => a / b);
+    return ratios.length ? { tool, n: ratios.length, ratio: Math.exp(ratios.reduce((s, x) => s + Math.log(x), 0) / ratios.length) } : null;
+  }).filter(Boolean).sort((a, b) => a.ratio - b.ratio);
+  return { first, of, bars };
+};
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const times = (v) => `${v >= 10 ? v.toFixed(0) : v.toFixed(2)}×`;
+const dark = '--rk-surface:#191919;--rk-text:#efefef;--rk-muted:#a6a6a6;--rk-pack:#338ced;--rk-other:#666666';
+const style = `<style>
+.rk-chart{--rk-surface:#ffffff;--rk-text:#191919;--rk-muted:#5f5f5f;--rk-pack:#257de0;--rk-other:#b4b4b4;font-family:system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rk-chart{${dark}}}
+:root[data-theme="dark"] .rk-chart{${dark}}
+.rk-chart .bg{fill:var(--rk-surface)}.rk-chart text{fill:var(--rk-text);font-size:12px}.rk-chart .h{font-size:17px;font-weight:700}
+.rk-chart .m{fill:var(--rk-muted);font-size:11px}.rk-chart .b{font-weight:700}.rk-chart .pack{fill:var(--rk-pack)}.rk-chart .other{fill:var(--rk-other)}
+</style>`;
+const width = 360;
+const frame = (height, label, body) => `<svg xmlns="http://www.w3.org/2000/svg" class="rk-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(label)}">${style}<rect class="bg" width="${width}" height="${height}" rx="8"/>${body}</svg>\n`;
+const text = (x, y, s, cls = '', anchor = 'start') => `<text x="${x}" y="${y}"${cls ? ` class="${cls}"` : ''} text-anchor="${anchor}">${esc(s)}</text>`;
+// Square at the baseline, rounded at the data end.
+const bar = (x, y, w, h, cls) => { const r = Math.min(4, w); return `<path class="${cls}" d="M${x} ${y}h${(w - r).toFixed(1)}q${r} 0 ${r} ${r}v${h - 2 * r}q0 ${r} ${-r} ${r}h${(r - w).toFixed(1)}z"/>`; };
+const source = (res, file) => [`Pack ${res.pack.version.replace(/^rkp /, '')} · one machine`, `Run ended ${res.date.slice(0, 10)} UTC`, `Source: ${basename(file)}`];
+
+export const chart = (res, file, m) => {
+  const s = summarize(m.cells(res));
+  const max = Math.max(...s.bars.map((b) => b.ratio));
+  const top = 94, row = 24;
+  let body = text(16, 28, m.title, 'h') + text(16, 46, `${m.what}.`, 'm') + text(16, 61, 'Lower is better; Pack = 1.00×.', 'm') + text(16, 79, `Pack first on ${s.first} of ${s.of} workloads.`, 'b');
+  s.bars.forEach((b, i) => {
+    const y = top + i * row, mine = b.tool === pack, w = Math.max(2, (b.ratio / max) * 180);
+    body += `<g><title>${esc(`${labels[b.tool]}: ${times(b.ratio)} Pack's figure, ${b.n} workloads`)}</title>${text(104, y + 12, labels[b.tool], mine ? 'b' : '', 'end')}${bar(112, y, w, 16, mine ? 'pack' : 'other')}${text(112 + w + 6, y + 12, times(b.ratio), mine ? 'b' : '')}</g>`;
+  });
+  let y = top + s.bars.length * row + 14;
+  for (const line of ['Geometric mean over the workloads both tools completed.', ...(m.note ?? []), ...source(res, file)]) { body += text(16, y, line, 'm'); y += 15; }
+  return frame(y, `${m.title}: Pack first on ${s.first} of ${s.of} workloads. ${s.bars.map((b) => `${labels[b.tool]} ${times(b.ratio)}`).join(', ')}.`, body);
+};
+
+export const scoreboard = (res, file) => {
+  const rows = measures.map((m) => ({ m, s: summarize(m.cells(res)) })).filter((r) => r.s.of);
+  const top = 66, row = 42;
+  let body = text(16, 28, 'Where Rathkit Pack comes first', 'h') + text(16, 46, 'Workloads on which no other tool measured did as well.', 'm');
+  rows.forEach(({ m, s }, i) => {
+    const y = top + i * row;
+    body += text(16, y + 10, m.title) + text(width - 16, y + 10, `${s.first} of ${s.of}`, 'b', 'end') + `<rect class="other" x="16" y="${y + 17}" width="${width - 32}" height="10" rx="4" opacity="0.35"/>` + (s.first ? bar(16, y + 17, (s.first / s.of) * (width - 32), 10, 'pack') : '');
+  });
+  let y = top + rows.length * row + 12;
+  for (const line of source(res, file)) { body += text(16, y, line, 'm'); y += 15; }
+  return frame(y, `Where Rathkit Pack comes first: ${rows.map(({ m, s }) => `${m.title} ${s.first} of ${s.of}`).join(', ')}.`, body);
+};
+
+export const table = (res, file) => {
+  const out = [`# Benchmark charts: the same figures as text`, '', `Source: \`${basename(file)}\`. ${source(res, file).slice(0, 2).join('. ')}.`, '', `Tools: ${Object.entries(res.tools ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}.`];
+  for (const m of measures) {
+    const s = summarize(m.cells(res));
+    if (!s.of) continue;
+    out.push('', `## ${m.title}`, '', `${m.what}. Pack is first on ${s.first} of ${s.of} workloads. Lower is better.${m.note ? ` ${m.note.join(' ')}` : ''}`, '', '| Tool | Times Pack\'s figure (geometric mean) | Workloads compared |', '|---|---|---|', ...s.bars.map((b) => `| ${labels[b.tool]} | ${times(b.ratio)} | ${b.n} |`));
+  }
+  return out.join('\n') + '\n';
+};
+
+const args = process.argv.slice(2);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (args.includes('--self-test')) {
+    const cells = [['a', pack, 1], ['a', 'esbuild', 2], ['b', pack, 3], ['b', 'esbuild', 3], ['c', pack, 5], ['c', 'esbuild', null]].map(([name, tool, value]) => ({ name, tool, value }));
+    const s = summarize(cells);
+    // a win, a tie (not a win), and a workload nothing else finished (not counted)
+    if (s.first !== 1 || s.of !== 2) throw new Error(`first places: ${s.first} of ${s.of}`);
+    const other = s.bars.find((b) => b.tool === 'esbuild');
+    if (other.n !== 2 || Math.abs(other.ratio - Math.SQRT2) > 1e-9) throw new Error(`ratio ${other.ratio} over ${other.n}`);
+    const wrong = built({ rows: [{ name: 'a', mode: 'minify', tool: 'esbuild', med: 1, runs: 'DIFFERENT', failed: null }] }, 'minify', (x) => x.med);
+    if (wrong[0].value !== null) throw new Error('a broken output was compared');
+    const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'results3.json'), 'utf8'));
+    const drawn = [scoreboard(fixture, 'results3.json'), ...measures.filter((m) => summarize(m.cells(fixture)).of).map((m) => chart(fixture, 'results3.json', m))];
+    if (drawn.some((svg) => /NaN|undefined|Infinity/.test(svg))) throw new Error('a chart of the fixture holds a number that is none');
+    console.log('charts: self-test ok');
+  } else {
+    const out = args.indexOf('--out') >= 0 ? args[args.indexOf('--out') + 1] : null;
+    const file = args.find((a) => !a.startsWith('--') && a !== out);
+    if (!file || !out) {
+      console.error('usage: node tools/charts.mjs RESULTS.json --out DIR | --self-test');
+      process.exit(2);
+    }
+    const res = JSON.parse(readFileSync(file, 'utf8'));
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, 'scoreboard.svg'), scoreboard(res, file));
+    for (const m of measures) if (summarize(m.cells(res)).of) writeFileSync(join(out, `${m.id}.svg`), chart(res, file, m));
+    writeFileSync(join(out, 'charts.md'), table(res, file));
+  }
+}
