@@ -134,8 +134,8 @@ node tools/report.mjs published/<file>.json --into ../pack/docs/benchmarks.md
 node tools/charts.mjs published/<file>.json --out <folder>
 ```
 
-writes `scoreboard.svg` (on how many workloads Pack comes first, per measure), one SVG per measure, and `charts.md` with the
-same figures as text. A bar is the geometric mean of a tool's figure divided by Pack's, over the workloads where both have a
+writes `scoreboard.svg` (on how many workloads Pack comes first, per measure), one SVG per measure, `charts.md` with the
+same figures as text, and `charts.json` with them as data (per chart: its id, the count of workloads Pack is first on, the count compared, and the bars in drawn order with their ratio and the text shown). A bar is the geometric mean of a tool's figure divided by Pack's, over the workloads where both have a
 comparable result; a tie is not a first place. Each row names the tool with the version the results file records, and a tool
 without one stops the run. The tables and the charts share the rules for what is compared
 (`tools/compare.mjs`). The SVGs follow `prefers-color-scheme`; a `data-theme` attribute on the page reaches them only when

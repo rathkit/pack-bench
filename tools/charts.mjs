@@ -1,5 +1,5 @@
 // Draws the charts of a published results file, so a chart cannot differ from the figures.
-//   node tools/charts.mjs published/FILE.json --out DIR      one SVG per measure, charts.md with the same numbers as text
+//   node tools/charts.mjs published/FILE.json --out DIR      one SVG per measure, charts.md with the same numbers as text, charts.json as data
 //   node tools/charts.mjs --self-test
 // A tool's bar is the geometric mean, over the workloads where both it and Pack have a comparable result, of its figure divided
 // by Pack's. A result that failed, or whose output does not do what the others do, is not compared.
@@ -107,6 +107,21 @@ export const table = (res, file) => {
   return out.join('\n') + '\n';
 };
 
+/** The figures the charts are drawn from, as data for a page that shows them another way: per chart its id (the SVG's file name without `.svg`), the
+ *  count of workloads Pack is first on, the count compared, and the bars in the order they are drawn. `ratio` is the number, `shown` is the text on the chart. */
+export const figures = (res, file) => ({
+  source: basename(file),
+  pack: versionOf(res, pack),
+  date: res.date.slice(0, 10),
+  charts: measures.map((m) => ({ m, s: summarize(m.cells(res)) })).filter(({ s }) => s.of).map(({ m, s }) => ({
+    id: m.id,
+    title: m.title,
+    first: s.first,
+    of: s.of,
+    bars: s.bars.map((b) => ({ tool: b.tool, label: labels[b.tool], version: versionOf(res, b.tool), ratio: b.ratio, shown: times(b.ratio), workloads: b.n })),
+  })),
+});
+
 const args = process.argv.slice(2);
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (args.includes('--self-test')) {
@@ -126,6 +141,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let silent = true;
     try { versionOf(named, 'vite'); } catch { silent = false; }
     if (silent) throw new Error('a tool without a version was drawn');
+    // The data is the figures of the charts: the same counts and the same text as each chart's label.
+    const data = figures(fixture, 'results3.json');
+    if (!data.charts.length) throw new Error('no chart in the data');
+    for (const c of data.charts) {
+      const svg = chart(fixture, 'results3.json', measures.find((m) => m.id === c.id));
+      if (!svg.includes(`Pack first on ${c.first} of ${c.of} workloads.`)) throw new Error(`${c.id}: the counts differ from the chart`);
+      for (const b of c.bars) if (!svg.includes(`${b.label} ${b.version}: ${b.shown}`)) throw new Error(`${c.id}: the bar of ${b.tool} differs from the chart`);
+    }
     console.log('charts: self-test ok');
   } else {
     const out = args.indexOf('--out') >= 0 ? args[args.indexOf('--out') + 1] : null;
@@ -139,5 +162,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     writeFileSync(join(out, 'scoreboard.svg'), scoreboard(res, file));
     for (const m of measures) if (summarize(m.cells(res)).of) writeFileSync(join(out, `${m.id}.svg`), chart(res, file, m));
     writeFileSync(join(out, 'charts.md'), table(res, file));
+    writeFileSync(join(out, 'charts.json'), `${JSON.stringify(figures(res, file), null, 1)}\n`);
   }
 }
