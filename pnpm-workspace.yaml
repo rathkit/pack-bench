@@ -1,2 +1,6 @@
 # Nothing runs when packages are installed.
 ignoreScripts: true
+
+# Our own packages skip the release-age wait, so we can move to a release of ours the day it is made. Everything else still waits.
+minimumReleaseAgeExclude:
+  - '@rathkit/*'
