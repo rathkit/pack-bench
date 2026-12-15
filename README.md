@@ -146,6 +146,11 @@ they are inlined, not when they are loaded with `<img>`.
 Check out the bench commit named in the figure, build Pack at the commit it names, and run with the same `--tools` and the same
 `CPUSET`. Output sizes are deterministic and must match cell for cell; times should keep their order.
 
+## Packages outside the benchmark
+
+[`holdout/`](holdout/README.md) bundles popular packages the benchmark does not use with two Pack binaries, to see that a
+change which helps the benchmark does not make other code worse.
+
 ## Results schema (`schema: 4`)
 
 `date`, `pack.{version,sha256,commit}`, `bench.{commit,imageId,launch,rootfs}`, `node`, `tools.{esbuild,rolldown,rspack,vite,parcel2,parcel3}` (and `tools.{webpack,rollup}` when those were run),

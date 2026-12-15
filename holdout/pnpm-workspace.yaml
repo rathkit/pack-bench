@@ -1,0 +1,5 @@
+# The outside-package set is its own workspace: nothing here goes into the benchmark image.
+# Nothing runs when packages are installed; they are only read as input text.
+ignoreScripts: true
+# A peer such as react would bring a benchmark library into the set.
+autoInstallPeers: false

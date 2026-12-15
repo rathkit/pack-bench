@@ -3,3 +3,4 @@ out/
 inputs/generated/
 results/
 .parcel-cache/
+.pnpm-store/

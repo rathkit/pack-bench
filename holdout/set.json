@@ -1,0 +1,1610 @@
+{
+  "source": "https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages?sort=downloads&order=desc&per_page=100",
+  "selected": "2026-12-15",
+  "groups": {
+    "browser": [
+      {
+        "name": "semver",
+        "version": "7.8.6",
+        "rank": 1,
+        "downloads": 5119671252,
+        "minified": 28857,
+        "gzip": 8799
+      },
+      {
+        "name": "minimatch",
+        "version": "11.0.13",
+        "rank": 2,
+        "downloads": 4315645702,
+        "minified": 37072,
+        "gzip": 13534
+      },
+      {
+        "name": "ansi-styles",
+        "version": "7.0.0",
+        "rank": 4,
+        "downloads": 4110554443,
+        "minified": 3703,
+        "gzip": 1475
+      },
+      {
+        "name": "brace-expansion",
+        "version": "5.1.4",
+        "rank": 5,
+        "downloads": 3642951176,
+        "minified": 6092,
+        "gzip": 2471
+      },
+      {
+        "name": "string-width",
+        "version": "9.0.0",
+        "rank": 9,
+        "downloads": 3205227890,
+        "minified": 6971,
+        "gzip": 3239
+      },
+      {
+        "name": "picomatch",
+        "version": "4.0.7",
+        "rank": 10,
+        "downloads": 3143411266,
+        "minified": 24333,
+        "gzip": 8672
+      },
+      {
+        "name": "tslib",
+        "version": "2.9.1",
+        "rank": 13,
+        "downloads": 2971257282,
+        "minified": 11435,
+        "gzip": 4071
+      },
+      {
+        "name": "chalk",
+        "version": "6.0.1",
+        "rank": 16,
+        "downloads": 2864316122,
+        "minified": 6792,
+        "gzip": 2750
+      },
+      {
+        "name": "emoji-regex",
+        "version": "11.0.0",
+        "rank": 17,
+        "downloads": 2626606931,
+        "minified": 14301,
+        "gzip": 2476
+      },
+      {
+        "name": "wrap-ansi",
+        "version": "10.0.2",
+        "rank": 18,
+        "downloads": 2589361613,
+        "minified": 14724,
+        "gzip": 6221
+      },
+      {
+        "name": "ajv",
+        "version": "8.20.0",
+        "rank": 20,
+        "downloads": 2337814259,
+        "minified": 122753,
+        "gzip": 35899
+      },
+      {
+        "name": "eslint-visitor-keys",
+        "version": "5.0.1",
+        "rank": 23,
+        "downloads": 2305744840,
+        "minified": 3647,
+        "gzip": 1250
+      },
+      {
+        "name": "entities",
+        "version": "9.0.0",
+        "rank": 26,
+        "downloads": 2193927925,
+        "minified": 51014,
+        "gzip": 22083
+      },
+      {
+        "name": "react-is",
+        "version": "19.3.1",
+        "rank": 31,
+        "downloads": 2073452673,
+        "minified": 2340,
+        "gzip": 865
+      },
+      {
+        "name": "color-convert",
+        "version": "3.1.3",
+        "rank": 35,
+        "downloads": 1982559169,
+        "minified": 15034,
+        "gzip": 5778
+      },
+      {
+        "name": "color-name",
+        "version": "2.1.1",
+        "rank": 36,
+        "downloads": 1976920747,
+        "minified": 3648,
+        "gzip": 1592
+      },
+      {
+        "name": "ignore",
+        "version": "7.0.17",
+        "rank": 39,
+        "downloads": 1907255731,
+        "minified": 8879,
+        "gzip": 3937
+      },
+      {
+        "name": "mime-db",
+        "version": "1.54.0",
+        "rank": 43,
+        "downloads": 1880654622,
+        "minified": 150572,
+        "gzip": 23099
+      },
+      {
+        "name": "yallist",
+        "version": "5.0.0",
+        "rank": 44,
+        "downloads": 1856938761,
+        "minified": 4134,
+        "gzip": 1358
+      },
+      {
+        "name": "signal-exit",
+        "version": "4.1.0",
+        "rank": 48,
+        "downloads": 1822695565,
+        "minified": 3058,
+        "gzip": 1281
+      },
+      {
+        "name": "p-locate",
+        "version": "7.0.0",
+        "rank": 52,
+        "downloads": 1795491933,
+        "minified": 2315,
+        "gzip": 1124
+      },
+      {
+        "name": "js-yaml",
+        "version": "5.6.0",
+        "rank": 55,
+        "downloads": 1739977172,
+        "minified": 62732,
+        "gzip": 18875
+      },
+      {
+        "name": "@babel/types",
+        "version": "8.1.6",
+        "rank": 56,
+        "downloads": 1720975086,
+        "minified": 219814,
+        "gzip": 47462
+      },
+      {
+        "name": "magic-string",
+        "version": "1.4.5",
+        "rank": 59,
+        "downloads": 1703972225,
+        "minified": 31229,
+        "gzip": 8928
+      },
+      {
+        "name": "@babel/parser",
+        "version": "8.1.7",
+        "rank": 60,
+        "downloads": 1702360224,
+        "minified": 303427,
+        "gzip": 75678
+      },
+      {
+        "name": "uuid",
+        "version": "14.0.3",
+        "rank": 65,
+        "downloads": 1643033600,
+        "minified": 10101,
+        "gzip": 3791
+      },
+      {
+        "name": "js-tokens",
+        "version": "10.0.2",
+        "rank": 66,
+        "downloads": 1641008111,
+        "minified": 5768,
+        "gzip": 2121
+      },
+      {
+        "name": "content-type",
+        "version": "3.1.1",
+        "rank": 67,
+        "downloads": 1613702374,
+        "minified": 2806,
+        "gzip": 1255
+      },
+      {
+        "name": "@jridgewell/trace-mapping",
+        "version": "0.3.31",
+        "rank": 70,
+        "downloads": 1606732409,
+        "minified": 10989,
+        "gzip": 4479
+      },
+      {
+        "name": "cliui",
+        "version": "9.0.1",
+        "rank": 71,
+        "downloads": 1599895486,
+        "minified": 27331,
+        "gzip": 8203
+      },
+      {
+        "name": "@babel/helper-validator-identifier",
+        "version": "8.1.5",
+        "rank": 72,
+        "downloads": 1591872501,
+        "minified": 11223,
+        "gzip": 4810
+      },
+      {
+        "name": "@jridgewell/sourcemap-codec",
+        "version": "1.6.0",
+        "rank": 78,
+        "downloads": 1518990322,
+        "minified": 5039,
+        "gzip": 2038
+      },
+      {
+        "name": "cookie",
+        "version": "2.0.2",
+        "rank": 80,
+        "downloads": 1513964585,
+        "minified": 3830,
+        "gzip": 1533
+      },
+      {
+        "name": "acorn",
+        "version": "8.19.2",
+        "rank": 83,
+        "downloads": 1497373355,
+        "minified": 123362,
+        "gzip": 34796
+      },
+      {
+        "name": "is-fullwidth-code-point",
+        "version": "5.1.0",
+        "rank": 84,
+        "downloads": 1496709004,
+        "minified": 2259,
+        "gzip": 1065
+      },
+      {
+        "name": "webidl-conversions",
+        "version": "8.0.1",
+        "rank": 85,
+        "downloads": 1495161811,
+        "minified": 5987,
+        "gzip": 1971
+      },
+      {
+        "name": "@babel/helper-string-parser",
+        "version": "8.1.5",
+        "rank": 86,
+        "downloads": 1494308317,
+        "minified": 3237,
+        "gzip": 1461
+      },
+      {
+        "name": "path-to-regexp",
+        "version": "9.0.1",
+        "rank": 88,
+        "downloads": 1436265748,
+        "minified": 5261,
+        "gzip": 2173
+      },
+      {
+        "name": "json5",
+        "version": "2.2.3",
+        "rank": 91,
+        "downloads": 1401615888,
+        "minified": 32340,
+        "gzip": 9868
+      },
+      {
+        "name": "negotiator",
+        "version": "1.1.0",
+        "rank": 93,
+        "downloads": 1393151877,
+        "minified": 8385,
+        "gzip": 2446
+      },
+      {
+        "name": "yaml",
+        "version": "2.9.1",
+        "rank": 94,
+        "downloads": 1385516667,
+        "minified": 103825,
+        "gzip": 31491
+      },
+      {
+        "name": "pretty-format",
+        "version": "30.5.1",
+        "rank": 95,
+        "downloads": 1384803680,
+        "minified": 22646,
+        "gzip": 7150
+      },
+      {
+        "name": "globals",
+        "version": "17.15.0",
+        "rank": 96,
+        "downloads": 1383530443,
+        "minified": 70696,
+        "gzip": 12287
+      },
+      {
+        "name": "source-map-js",
+        "version": "1.3.0",
+        "rank": 98,
+        "downloads": 1374092963,
+        "minified": 32701,
+        "gzip": 9751
+      },
+      {
+        "name": "es-module-lexer",
+        "version": "3.0.5",
+        "rank": 99,
+        "downloads": 1367163694,
+        "minified": 44733,
+        "gzip": 19124
+      },
+      {
+        "name": "@babel/generator",
+        "version": "8.1.7",
+        "rank": 100,
+        "downloads": 1362538865,
+        "minified": 310991,
+        "gzip": 72787
+      },
+      {
+        "name": "@jridgewell/resolve-uri",
+        "version": "3.1.3",
+        "rank": 108,
+        "downloads": 1344314048,
+        "minified": 2634,
+        "gzip": 1228
+      },
+      {
+        "name": "convert-source-map",
+        "version": "2.0.0",
+        "rank": 110,
+        "downloads": 1339167764,
+        "minified": 4409,
+        "gzip": 1589
+      },
+      {
+        "name": "get-intrinsic",
+        "version": "1.3.0",
+        "rank": 116,
+        "downloads": 1306637267,
+        "minified": 13372,
+        "gzip": 4110
+      },
+      {
+        "name": "estree-walker",
+        "version": "3.0.3",
+        "rank": 119,
+        "downloads": 1290268405,
+        "minified": 3254,
+        "gzip": 736
+      },
+      {
+        "name": "estraverse",
+        "version": "5.3.0",
+        "rank": 120,
+        "downloads": 1286930956,
+        "minified": 11346,
+        "gzip": 3361
+      },
+      {
+        "name": "caniuse-lite",
+        "version": "1.0.30001833",
+        "rank": 121,
+        "downloads": 1285769988,
+        "minified": 98228,
+        "gzip": 33020
+      },
+      {
+        "name": "@jridgewell/gen-mapping",
+        "version": "0.3.13",
+        "rank": 122,
+        "downloads": 1285051260,
+        "minified": 9061,
+        "gzip": 3732
+      },
+      {
+        "name": "get-proto",
+        "version": "1.0.1",
+        "rank": 137,
+        "downloads": 1221868339,
+        "minified": 3070,
+        "gzip": 1145
+      },
+      {
+        "name": "statuses",
+        "version": "3.0.0",
+        "rank": 138,
+        "downloads": 1220818846,
+        "minified": 2026,
+        "gzip": 1037
+      },
+      {
+        "name": "electron-to-chromium",
+        "version": "1.5.506",
+        "rank": 139,
+        "downloads": 1218084854,
+        "minified": 95072,
+        "gzip": 16673
+      },
+      {
+        "name": "call-bind-apply-helpers",
+        "version": "1.0.2",
+        "rank": 143,
+        "downloads": 1198496334,
+        "minified": 2083,
+        "gzip": 857
+      },
+      {
+        "name": "eslint-scope",
+        "version": "9.1.3",
+        "rank": 152,
+        "downloads": 1151179068,
+        "minified": 31718,
+        "gzip": 8418
+      },
+      {
+        "name": "parse5",
+        "version": "8.1.1",
+        "rank": 163,
+        "downloads": 1106372103,
+        "minified": 176434,
+        "gzip": 44880
+      },
+      {
+        "name": "baseline-browser-mapping",
+        "version": "2.11.44",
+        "rank": 169,
+        "downloads": 1089771267,
+        "minified": 44624,
+        "gzip": 14370
+      },
+      {
+        "name": "jsesc",
+        "version": "3.1.0",
+        "rank": 171,
+        "downloads": 1085376604,
+        "minified": 3791,
+        "gzip": 1766
+      },
+      {
+        "name": "camelcase",
+        "version": "10.0.0",
+        "rank": 174,
+        "downloads": 1070198501,
+        "minified": 2155,
+        "gzip": 1045
+      },
+      {
+        "name": "@rolldown/pluginutils",
+        "version": "1.1.2",
+        "rank": 175,
+        "downloads": 1049749931,
+        "minified": 4992,
+        "gzip": 1853
+      },
+      {
+        "name": "call-bound",
+        "version": "1.0.4",
+        "rank": 179,
+        "downloads": 1041451098,
+        "minified": 13564,
+        "gzip": 4174
+      },
+      {
+        "name": "aria-query",
+        "version": "5.3.2",
+        "rank": 182,
+        "downloads": 1035820653,
+        "minified": 102994,
+        "gzip": 10374
+      },
+      {
+        "name": "jose",
+        "version": "6.3.1",
+        "rank": 183,
+        "downloads": 1034611100,
+        "minified": 60553,
+        "gzip": 19276
+      },
+      {
+        "name": "@typescript-eslint/types",
+        "version": "8.75.0",
+        "rank": 186,
+        "downloads": 1031399402,
+        "minified": 9374,
+        "gzip": 2344
+      },
+      {
+        "name": "minimist",
+        "version": "1.2.8",
+        "rank": 187,
+        "downloads": 1031286213,
+        "minified": 3831,
+        "gzip": 1539
+      },
+      {
+        "name": "@radix-ui/react-slot",
+        "version": "1.5.3",
+        "rank": 195,
+        "downloads": 1022757235,
+        "minified": 3683,
+        "gzip": 1584
+      },
+      {
+        "name": "type-is",
+        "version": "3.0.0",
+        "rank": 197,
+        "downloads": 1004768202,
+        "minified": 4112,
+        "gzip": 1769
+      },
+      {
+        "name": "@vitest/spy",
+        "version": "5.1.2",
+        "rank": 198,
+        "downloads": 1003811152,
+        "minified": 8479,
+        "gzip": 3075
+      },
+      {
+        "name": "fast-uri",
+        "version": "4.2.4",
+        "rank": 200,
+        "downloads": 994525069,
+        "minified": 25435,
+        "gzip": 8634
+      },
+      {
+        "name": "@typescript-eslint/visitor-keys",
+        "version": "8.75.0",
+        "rank": 202,
+        "downloads": 988495023,
+        "minified": 9757,
+        "gzip": 2792
+      },
+      {
+        "name": "keyv",
+        "version": "6.2.0",
+        "rank": 203,
+        "downloads": 987777701,
+        "minified": 53147,
+        "gzip": 12749
+      },
+      {
+        "name": "is-core-module",
+        "version": "2.18.0",
+        "rank": 206,
+        "downloads": 981471026,
+        "minified": 7971,
+        "gzip": 2255
+      },
+      {
+        "name": "espree",
+        "version": "11.2.0",
+        "rank": 209,
+        "downloads": 974922574,
+        "minified": 268389,
+        "gzip": 76321
+      },
+      {
+        "name": "ini",
+        "version": "7.0.0",
+        "rank": 210,
+        "downloads": 973316165,
+        "minified": 3445,
+        "gzip": 1593
+      },
+      {
+        "name": "es-set-tostringtag",
+        "version": "2.1.0",
+        "rank": 211,
+        "downloads": 971061766,
+        "minified": 14002,
+        "gzip": 4307
+      },
+      {
+        "name": "@jridgewell/remapping",
+        "version": "2.3.5",
+        "rank": 214,
+        "downloads": 966203585,
+        "minified": 10633,
+        "gzip": 4363
+      },
+      {
+        "name": "fresh",
+        "version": "3.0.0",
+        "rank": 215,
+        "downloads": 963474830,
+        "minified": 3489,
+        "gzip": 1493
+      },
+      {
+        "name": "chai",
+        "version": "6.3.0",
+        "rank": 216,
+        "downloads": 959939182,
+        "minified": 65858,
+        "gzip": 17086
+      },
+      {
+        "name": "content-disposition",
+        "version": "3.1.0",
+        "rank": 220,
+        "downloads": 956347054,
+        "minified": 4680,
+        "gzip": 2001
+      },
+      {
+        "name": "@typescript-eslint/scope-manager",
+        "version": "8.75.0",
+        "rank": 221,
+        "downloads": 955563050,
+        "minified": 187738,
+        "gzip": 35143
+      },
+      {
+        "name": "whatwg-mimetype",
+        "version": "5.0.0",
+        "rank": 222,
+        "downloads": 954891248,
+        "minified": 13211,
+        "gzip": 3967
+      },
+      {
+        "name": "esutils",
+        "version": "2.0.3",
+        "rank": 225,
+        "downloads": 944327803,
+        "minified": 30099,
+        "gzip": 6255
+      },
+      {
+        "name": "ipaddr.js",
+        "version": "2.5.0",
+        "rank": 230,
+        "downloads": 941264757,
+        "minified": 13271,
+        "gzip": 4053
+      },
+      {
+        "name": "to-regex-range",
+        "version": "5.0.1",
+        "rank": 232,
+        "downloads": 931029683,
+        "minified": 3441,
+        "gzip": 1604
+      },
+      {
+        "name": "@radix-ui/react-primitive",
+        "version": "2.2.3",
+        "rank": 239,
+        "downloads": 921508533,
+        "minified": 4255,
+        "gzip": 1844
+      },
+      {
+        "name": "mime",
+        "version": "4.1.2",
+        "rank": 243,
+        "downloads": 916602285,
+        "minified": 39537,
+        "gzip": 11443
+      },
+      {
+        "name": "gensync",
+        "version": "1.0.0-beta.2",
+        "rank": 246,
+        "downloads": 913827254,
+        "minified": 4122,
+        "gzip": 1708
+      },
+      {
+        "name": "pathe",
+        "version": "2.0.3",
+        "rank": 249,
+        "downloads": 899398720,
+        "minified": 8749,
+        "gzip": 3835
+      },
+      {
+        "name": "std-env",
+        "version": "4.3.0",
+        "rank": 250,
+        "downloads": 899173496,
+        "minified": 4305,
+        "gzip": 2137
+      },
+      {
+        "name": "@eslint-community/eslint-utils",
+        "version": "4.10.1",
+        "rank": 252,
+        "downloads": 896719671,
+        "minified": 25652,
+        "gzip": 7471
+      },
+      {
+        "name": "uri-js",
+        "version": "4.4.1",
+        "rank": 253,
+        "downloads": 889793796,
+        "minified": 18861,
+        "gzip": 7042
+      },
+      {
+        "name": "ajv-formats",
+        "version": "3.0.1",
+        "rank": 257,
+        "downloads": 884871004,
+        "minified": 132760,
+        "gzip": 38668
+      },
+      {
+        "name": "ci-info",
+        "version": "4.5.0",
+        "rank": 259,
+        "downloads": 884758336,
+        "minified": 5848,
+        "gzip": 2189
+      },
+      {
+        "name": "diff",
+        "version": "9.0.0",
+        "rank": 261,
+        "downloads": 878188888,
+        "minified": 23194,
+        "gzip": 8056
+      },
+      {
+        "name": "pako",
+        "version": "3.0.3",
+        "rank": 267,
+        "downloads": 868498255,
+        "minified": 43876,
+        "gzip": 13484
+      },
+      {
+        "name": "eventemitter3",
+        "version": "5.0.4",
+        "rank": 271,
+        "downloads": 861719437,
+        "minified": 3164,
+        "gzip": 1223
+      },
+      {
+        "name": "dom-accessibility-api",
+        "version": "0.7.1",
+        "rank": 272,
+        "downloads": 861056427,
+        "minified": 15174,
+        "gzip": 4902
+      }
+    ],
+    "node": [
+      {
+        "name": "debug",
+        "version": "4.4.3",
+        "rank": 3,
+        "downloads": 4151643465,
+        "minified": 9500,
+        "gzip": 3867
+      },
+      {
+        "name": "lru-cache",
+        "version": "11.6.0",
+        "rank": 6,
+        "downloads": 3567931722,
+        "minified": 20532,
+        "gzip": 6331
+      },
+      {
+        "name": "commander",
+        "version": "15.1.0",
+        "rank": 7,
+        "downloads": 3380444127,
+        "minified": 39665,
+        "gzip": 11219
+      },
+      {
+        "name": "glob",
+        "version": "15.0.3",
+        "rank": 22,
+        "downloads": 2312772713,
+        "minified": 75896,
+        "gzip": 24520
+      },
+      {
+        "name": "readable-stream",
+        "version": "4.8.0",
+        "rank": 25,
+        "downloads": 2242333280,
+        "minified": 89411,
+        "gzip": 26065
+      },
+      {
+        "name": "source-map",
+        "version": "0.8.0",
+        "rank": 27,
+        "downloads": 2167982120,
+        "minified": 26243,
+        "gzip": 7891
+      },
+      {
+        "name": "which",
+        "version": "7.0.0",
+        "rank": 28,
+        "downloads": 2162396561,
+        "minified": 4987,
+        "gzip": 1957
+      },
+      {
+        "name": "iconv-lite",
+        "version": "0.7.3",
+        "rank": 38,
+        "downloads": 1924553676,
+        "minified": 275449,
+        "gzip": 151798
+      },
+      {
+        "name": "glob-parent",
+        "version": "7.0.0",
+        "rank": 40,
+        "downloads": 1892068900,
+        "minified": 27893,
+        "gzip": 9836
+      },
+      {
+        "name": "esbuild",
+        "version": "0.28.2",
+        "rank": 42,
+        "downloads": 1890304543,
+        "minified": 43827,
+        "gzip": 15463
+      },
+      {
+        "name": "postcss",
+        "version": "8.5.35",
+        "rank": 45,
+        "downloads": 1855391844,
+        "minified": 93967,
+        "gzip": 28536
+      },
+      {
+        "name": "locate-path",
+        "version": "8.0.0",
+        "rank": 47,
+        "downloads": 1830963250,
+        "minified": 2637,
+        "gzip": 1238
+      },
+      {
+        "name": "ws",
+        "version": "8.23.2",
+        "rank": 50,
+        "downloads": 1805320530,
+        "minified": 50667,
+        "gzip": 14537
+      },
+      {
+        "name": "agent-base",
+        "version": "9.0.0",
+        "rank": 51,
+        "downloads": 1804116070,
+        "minified": 2451,
+        "gzip": 1108
+      },
+      {
+        "name": "mime-types",
+        "version": "3.0.2",
+        "rank": 54,
+        "downloads": 1779139813,
+        "minified": 152739,
+        "gzip": 24270
+      },
+      {
+        "name": "yargs",
+        "version": "18.2.1",
+        "rank": 58,
+        "downloads": 1716091320,
+        "minified": 111157,
+        "gzip": 33523
+      },
+      {
+        "name": "yargs-parser",
+        "version": "22.0.0",
+        "rank": 61,
+        "downloads": 1686675445,
+        "minified": 15613,
+        "gzip": 5429
+      },
+      {
+        "name": "https-proxy-agent",
+        "version": "9.1.0",
+        "rank": 63,
+        "downloads": 1670220965,
+        "minified": 16352,
+        "gzip": 6300
+      },
+      {
+        "name": "argparse",
+        "version": "3.0.4",
+        "rank": 69,
+        "downloads": 1608945688,
+        "minified": 51975,
+        "gzip": 15635
+      },
+      {
+        "name": "cross-spawn",
+        "version": "8.0.0",
+        "rank": 73,
+        "downloads": 1581093154,
+        "minified": 4467,
+        "gzip": 2036
+      },
+      {
+        "name": "@babel/code-frame",
+        "version": "8.1.5",
+        "rank": 74,
+        "downloads": 1549310177,
+        "minified": 9755,
+        "gzip": 3790
+      },
+      {
+        "name": "whatwg-url",
+        "version": "17.3.2",
+        "rank": 75,
+        "downloads": 1548787891,
+        "minified": 471923,
+        "gzip": 172294
+      },
+      {
+        "name": "undici",
+        "version": "8.14.1",
+        "rank": 77,
+        "downloads": 1532521952,
+        "minified": 747137,
+        "gzip": 233124
+      },
+      {
+        "name": "tr46",
+        "version": "7.0.0",
+        "rank": 89,
+        "downloads": 1426453110,
+        "minified": 222709,
+        "gzip": 62373
+      },
+      {
+        "name": "detect-libc",
+        "version": "2.1.2",
+        "rank": 90,
+        "downloads": 1418266187,
+        "minified": 4260,
+        "gzip": 1762
+      },
+      {
+        "name": "minipass",
+        "version": "7.1.3",
+        "rank": 92,
+        "downloads": 1394941321,
+        "minified": 10010,
+        "gzip": 3372
+      },
+      {
+        "name": "graceful-fs",
+        "version": "4.2.12",
+        "rank": 103,
+        "downloads": 1361331681,
+        "minified": 11866,
+        "gzip": 3759
+      },
+      {
+        "name": "@babel/traverse",
+        "version": "8.1.7",
+        "rank": 104,
+        "downloads": 1360903335,
+        "minified": 708524,
+        "gzip": 175589
+      },
+      {
+        "name": "resolve",
+        "version": "1.22.14",
+        "rank": 105,
+        "downloads": 1356885454,
+        "minified": 24028,
+        "gzip": 5648
+      },
+      {
+        "name": "fs-extra",
+        "version": "11.4.1",
+        "rank": 106,
+        "downloads": 1351050073,
+        "minified": 33728,
+        "gzip": 8995
+      },
+      {
+        "name": "tinyglobby",
+        "version": "0.2.17",
+        "rank": 112,
+        "downloads": 1323482646,
+        "minified": 37750,
+        "gzip": 13345
+      },
+      {
+        "name": "fdir",
+        "version": "6.5.0",
+        "rank": 115,
+        "downloads": 1312876328,
+        "minified": 8302,
+        "gzip": 2842
+      },
+      {
+        "name": "node-fetch",
+        "version": "3.3.2",
+        "rank": 117,
+        "downloads": 1306179833,
+        "minified": 92296,
+        "gzip": 25340
+      },
+      {
+        "name": "chokidar",
+        "version": "6.0.1",
+        "rank": 129,
+        "downloads": 1246564658,
+        "minified": 59239,
+        "gzip": 18146
+      },
+      {
+        "name": "@babel/template",
+        "version": "8.1.5",
+        "rank": 131,
+        "downloads": 1241185716,
+        "minified": 531939,
+        "gzip": 124437
+      },
+      {
+        "name": "readdirp",
+        "version": "5.1.1",
+        "rank": 132,
+        "downloads": 1236782425,
+        "minified": 4882,
+        "gzip": 2032
+      },
+      {
+        "name": "vite",
+        "version": "8.4.2",
+        "rank": 134,
+        "downloads": 1235063636,
+        "minified": 1727631,
+        "gzip": 544942
+      },
+      {
+        "name": "get-stream",
+        "version": "9.0.1",
+        "rank": 135,
+        "downloads": 1224045974,
+        "minified": 5979,
+        "gzip": 2227
+      },
+      {
+        "name": "browserslist",
+        "version": "4.29.6",
+        "rank": 140,
+        "downloads": 1217741277,
+        "minified": 129935,
+        "gzip": 34658
+      },
+      {
+        "name": "path-scurry",
+        "version": "4.1.2",
+        "rank": 142,
+        "downloads": 1205172128,
+        "minified": 20338,
+        "gzip": 6162
+      },
+      {
+        "name": "dotenv",
+        "version": "18.0.10",
+        "rank": 145,
+        "downloads": 1183638196,
+        "minified": 6079,
+        "gzip": 2679
+      },
+      {
+        "name": "y18n",
+        "version": "5.0.8",
+        "rank": 147,
+        "downloads": 1175402965,
+        "minified": 3283,
+        "gzip": 1282
+      },
+      {
+        "name": "qs",
+        "version": "6.17.2",
+        "rank": 149,
+        "downloads": 1171568923,
+        "minified": 58409,
+        "gzip": 19159
+      },
+      {
+        "name": "update-browserslist-db",
+        "version": "1.4.0",
+        "rank": 151,
+        "downloads": 1156827690,
+        "minified": 142730,
+        "gzip": 38986
+      },
+      {
+        "name": "jiti",
+        "version": "2.7.0",
+        "rank": 153,
+        "downloads": 1142776154,
+        "minified": 181714,
+        "gzip": 58252
+      },
+      {
+        "name": "@babel/core",
+        "version": "8.1.7",
+        "rank": 154,
+        "downloads": 1138072538,
+        "minified": 1044113,
+        "gzip": 269511
+      },
+      {
+        "name": "object-inspect",
+        "version": "1.14.0",
+        "rank": 155,
+        "downloads": 1130397510,
+        "minified": 18573,
+        "gzip": 7027
+      },
+      {
+        "name": "@babel/helper-compilation-targets",
+        "version": "8.1.5",
+        "rank": 156,
+        "downloads": 1129172185,
+        "minified": 147339,
+        "gzip": 39758
+      },
+      {
+        "name": "side-channel",
+        "version": "1.1.1",
+        "rank": 158,
+        "downloads": 1125551720,
+        "minified": 34108,
+        "gzip": 11412
+      },
+      {
+        "name": "safer-buffer",
+        "version": "2.1.2",
+        "rank": 160,
+        "downloads": 1113440383,
+        "minified": 2034,
+        "gzip": 943
+      },
+      {
+        "name": "lightningcss",
+        "version": "1.33.0",
+        "rank": 161,
+        "downloads": 1110994955,
+        "minified": 10559,
+        "gzip": 3922
+      },
+      {
+        "name": "@babel/helper-module-transforms",
+        "version": "8.1.5",
+        "rank": 164,
+        "downloads": 1104651136,
+        "minified": 1063157,
+        "gzip": 275159
+      },
+      {
+        "name": "@babel/helpers",
+        "version": "8.1.7",
+        "rank": 165,
+        "downloads": 1103342526,
+        "minified": 590695,
+        "gzip": 137787
+      },
+      {
+        "name": "@babel/helper-module-imports",
+        "version": "8.1.5",
+        "rank": 167,
+        "downloads": 1095983323,
+        "minified": 218416,
+        "gzip": 45318
+      },
+      {
+        "name": "http-errors",
+        "version": "2.0.1",
+        "rank": 170,
+        "downloads": 1089697544,
+        "minified": 11019,
+        "gzip": 4130
+      },
+      {
+        "name": "form-data",
+        "version": "4.0.7",
+        "rank": 176,
+        "downloads": 1049749037,
+        "minified": 164682,
+        "gzip": 30107
+      },
+      {
+        "name": "side-channel-list",
+        "version": "1.0.1",
+        "rank": 180,
+        "downloads": 1039464443,
+        "minified": 19328,
+        "gzip": 7314
+      },
+      {
+        "name": "tinyexec",
+        "version": "1.5.1",
+        "rank": 181,
+        "downloads": 1037742741,
+        "minified": 7748,
+        "gzip": 3165
+      },
+      {
+        "name": "accepts",
+        "version": "1.3.9",
+        "rank": 188,
+        "downloads": 1030568097,
+        "minified": 146923,
+        "gzip": 23854
+      },
+      {
+        "name": "side-channel-map",
+        "version": "1.0.1",
+        "rank": 189,
+        "downloads": 1028259162,
+        "minified": 32175,
+        "gzip": 10878
+      },
+      {
+        "name": "side-channel-weakmap",
+        "version": "1.0.2",
+        "rank": 190,
+        "downloads": 1028247268,
+        "minified": 33001,
+        "gzip": 11064
+      },
+      {
+        "name": "open",
+        "version": "11.0.4",
+        "rank": 192,
+        "downloads": 1025175244,
+        "minified": 11071,
+        "gzip": 4498
+      },
+      {
+        "name": "finalhandler",
+        "version": "2.1.1",
+        "rank": 199,
+        "downloads": 999139286,
+        "minified": 17069,
+        "gzip": 6938
+      },
+      {
+        "name": "@typescript-eslint/typescript-estree",
+        "version": "8.75.0",
+        "rank": 201,
+        "downloads": 993689796,
+        "minified": 337111,
+        "gzip": 88833
+      },
+      {
+        "name": "on-finished",
+        "version": "2.4.2",
+        "rank": 204,
+        "downloads": 985797377,
+        "minified": 2948,
+        "gzip": 1349
+      },
+      {
+        "name": "depd",
+        "version": "2.0.0",
+        "rank": 218,
+        "downloads": 959596735,
+        "minified": 5240,
+        "gzip": 2078
+      },
+      {
+        "name": "fill-range",
+        "version": "7.1.1",
+        "rank": 219,
+        "downloads": 956594209,
+        "minified": 6547,
+        "gzip": 2804
+      },
+      {
+        "name": "send",
+        "version": "1.2.1",
+        "rank": 224,
+        "downloads": 946838089,
+        "minified": 187708,
+        "gzip": 37320
+      },
+      {
+        "name": "micromatch",
+        "version": "4.0.8",
+        "rank": 228,
+        "downloads": 942337589,
+        "minified": 40887,
+        "gzip": 14036
+      },
+      {
+        "name": "braces",
+        "version": "3.0.3",
+        "rank": 229,
+        "downloads": 942114331,
+        "minified": 14513,
+        "gzip": 5555
+      },
+      {
+        "name": "raw-body",
+        "version": "4.0.0",
+        "rank": 231,
+        "downloads": 937487320,
+        "minified": 16451,
+        "gzip": 6085
+      },
+      {
+        "name": "serve-static",
+        "version": "2.2.1",
+        "rank": 235,
+        "downloads": 927477376,
+        "minified": 190511,
+        "gzip": 37993
+      },
+      {
+        "name": "eslint",
+        "version": "10.17.0",
+        "rank": 237,
+        "downloads": 925133819,
+        "minified": 1526299,
+        "gzip": 398499
+      },
+      {
+        "name": "express",
+        "version": "5.3.0",
+        "rank": 244,
+        "downloads": 915689002,
+        "minified": 606368,
+        "gzip": 234449
+      },
+      {
+        "name": "human-signals",
+        "version": "8.0.1",
+        "rank": 245,
+        "downloads": 914628874,
+        "minified": 5143,
+        "gzip": 1509
+      },
+      {
+        "name": "file-entry-cache",
+        "version": "11.1.5",
+        "rank": 247,
+        "downloads": 906879455,
+        "minified": 41820,
+        "gzip": 11354
+      },
+      {
+        "name": "body-parser",
+        "version": "2.4.0",
+        "rank": 248,
+        "downloads": 899512865,
+        "minified": 522385,
+        "gzip": 208684
+      },
+      {
+        "name": "playwright-core",
+        "version": "1.66.0",
+        "rank": 254,
+        "downloads": 889159413,
+        "minified": 4188852,
+        "gzip": 1032977
+      },
+      {
+        "name": "fast-glob",
+        "version": "3.3.3",
+        "rank": 255,
+        "downloads": 887916911,
+        "minified": 82469,
+        "gzip": 24275
+      },
+      {
+        "name": "rimraf",
+        "version": "6.1.5",
+        "rank": 256,
+        "downloads": 886915598,
+        "minified": 84851,
+        "gzip": 27168
+      },
+      {
+        "name": "@typescript-eslint/utils",
+        "version": "8.75.0",
+        "rank": 258,
+        "downloads": 884785154,
+        "minified": 1731929,
+        "gzip": 436056
+      },
+      {
+        "name": "http-proxy-agent",
+        "version": "9.1.0",
+        "rank": 260,
+        "downloads": 882522480,
+        "minified": 15156,
+        "gzip": 6144
+      },
+      {
+        "name": "enhanced-resolve",
+        "version": "5.27.2",
+        "rank": 262,
+        "downloads": 876996844,
+        "minified": 123936,
+        "gzip": 35714
+      },
+      {
+        "name": "flat-cache",
+        "version": "6.1.23",
+        "rank": 268,
+        "downloads": 868496650,
+        "minified": 35900,
+        "gzip": 9780
+      },
+      {
+        "name": "tapable",
+        "version": "2.3.6",
+        "rank": 279,
+        "downloads": 847419596,
+        "minified": 23377,
+        "gzip": 6653
+      },
+      {
+        "name": "jsonfile",
+        "version": "6.2.1",
+        "rank": 285,
+        "downloads": 835238596,
+        "minified": 13717,
+        "gzip": 4393
+      },
+      {
+        "name": "source-map-support",
+        "version": "0.5.21",
+        "rank": 288,
+        "downloads": 832480210,
+        "minified": 35022,
+        "gzip": 11050
+      },
+      {
+        "name": "prettier",
+        "version": "3.10.2",
+        "rank": 305,
+        "downloads": 813221533,
+        "minified": 4976955,
+        "gzip": 1532678
+      },
+      {
+        "name": "import-fresh",
+        "version": "4.0.1",
+        "rank": 307,
+        "downloads": 810578175,
+        "minified": 11484,
+        "gzip": 3967
+      },
+      {
+        "name": "@typescript-eslint/parser",
+        "version": "8.75.0",
+        "rank": 309,
+        "downloads": 804699359,
+        "minified": 512105,
+        "gzip": 121346
+      },
+      {
+        "name": "postcss-selector-parser",
+        "version": "7.2.1",
+        "rank": 315,
+        "downloads": 798016551,
+        "minified": 67973,
+        "gzip": 14979
+      },
+      {
+        "name": "@typescript-eslint/tsconfig-utils",
+        "version": "8.75.0",
+        "rank": 323,
+        "downloads": 782845278,
+        "minified": 3308,
+        "gzip": 1329
+      },
+      {
+        "name": "@typescript-eslint/type-utils",
+        "version": "8.75.0",
+        "rank": 325,
+        "downloads": 781115936,
+        "minified": 585308,
+        "gzip": 134506
+      },
+      {
+        "name": "combined-stream",
+        "version": "1.0.8",
+        "rank": 327,
+        "downloads": 780060646,
+        "minified": 5279,
+        "gzip": 1654
+      },
+      {
+        "name": "playwright",
+        "version": "1.66.0",
+        "rank": 329,
+        "downloads": 776004884,
+        "minified": 4188842,
+        "gzip": 1032976
+      },
+      {
+        "name": "css-tree",
+        "version": "3.2.1",
+        "rank": 331,
+        "downloads": 774849738,
+        "minified": 120131,
+        "gzip": 35310
+      },
+      {
+        "name": "cli-cursor",
+        "version": "5.0.0",
+        "rank": 333,
+        "downloads": 770236333,
+        "minified": 4890,
+        "gzip": 2036
+      },
+      {
+        "name": "delayed-stream",
+        "version": "1.0.0",
+        "rank": 334,
+        "downloads": 769176125,
+        "minified": 2330,
+        "gzip": 968
+      },
+      {
+        "name": "@typescript-eslint/project-service",
+        "version": "8.75.0",
+        "rank": 335,
+        "downloads": 765335050,
+        "minified": 15341,
+        "gzip": 5757
+      },
+      {
+        "name": "rolldown",
+        "version": "1.5.0",
+        "rank": 342,
+        "downloads": 759783139,
+        "minified": 189016,
+        "gzip": 53043
+      }
+    ]
+  }
+}
