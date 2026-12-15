@@ -14,6 +14,12 @@ export const importsBuiltin = (code) => BUILTIN_IMPORT.test(code);
 
 const run = (file, args) => new Promise((done) => execFile(file, args, { maxBuffer: 1 << 26, timeout: 120000 }, (error) => done(!error)));
 
+/** What makes a package a UI library: it expects one of these from the program it is in. */
+export const FRAMEWORKS = ['react', 'react-dom', 'vue', 'preact', 'svelte', 'solid-js', '@angular/core'];
+
+/** The installed package.json of `name`. */
+export const manifestOf = async (root, name) => JSON.parse(await readFile(join(root, 'node_modules', name, 'package.json'), 'utf8'));
+
 /** Bundles everything `name` exports, minified. Resolves from `root/node_modules`. Returns the output, or null if the build fails. */
 export async function bundle(rkp, root, name, platform, tag) {
   const work = join(root, 'out');
@@ -22,7 +28,9 @@ export async function bundle(rkp, root, name, platform, tag) {
   await writeFile(entry, `import * as m from ${JSON.stringify(name)};\nconsole.log(m);\n`);
   await rm(out, { force: true });
   const args = ['bundle', entry, '--outfile', out, '--format=esm', `--platform=${platform}`, '--minify', '--no-config', '--define', 'process.env.NODE_ENV="production"'];
-  for (const external of EXTERNAL) args.push('--external', external);
+  // Peers come from the program that uses the package, so they are not part of it.
+  const peers = Object.keys((await manifestOf(root, name)).peerDependencies ?? {});
+  for (const external of new Set([...EXTERNAL, ...FRAMEWORKS, ...peers])) args.push('--external', external);
   if (!(await run(rkp, args))) return null;
   const code = await readFile(out).catch(() => null);
   return code && { code, path: out };
