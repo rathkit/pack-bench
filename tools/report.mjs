@@ -70,7 +70,7 @@ export const report = (res) => {
   const last = res.modes.at(-1);
   parts.push('', `## Peak memory (MB, ${modeWords[last] ?? last})`, '', table({ mode: last, of: (r) => r.rss.toFixed(0) }));
   const sizeMode = res.modes.filter((x) => x.startsWith('minify'))[0] ?? res.modes[0];
-  parts.push('', `## Output size (KB / gzip KB, ${modeWords[sizeMode] ?? sizeMode})`, '', table({ mode: sizeMode, of: (r) => `${(r.size.bytes / 1024).toFixed(0)} / ${(r.size.gzip / 1024).toFixed(0)}` }));
+  parts.push('', `## Output size (KB / gzip KB / brotli KB, ${modeWords[sizeMode] ?? sizeMode})`, '', table({ mode: sizeMode, of: (r) => `${(r.size.bytes / 1024).toFixed(0)} / ${(r.size.gzip / 1024).toFixed(0)} / ${r.size.brotli == null ? '-' : (r.size.brotli / 1024).toFixed(0)}` }));
   parts.push('', `## Does the output run and print the same? (${modeWords[res.modes[0]] ?? res.modes[0]})`, '', table({ mode: res.modes[0], of: (r) => r.runs }));
   parts.push(...extraSections(res, labels, workloadNames));
   return parts.join('\n') + '\n';

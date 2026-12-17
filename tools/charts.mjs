@@ -19,6 +19,7 @@ export const measures = [
   { id: 'build-memory', title: 'Build memory', what: 'Peak memory, minified build', cells: (r) => built(r, 'minify', (x) => x.rss) },
   { id: 'size-minified', title: 'Output size', what: 'Minified bytes', cells: (r) => built(r, 'minify', (x) => x.size?.bytes), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
   { id: 'size-gzip', title: 'Compressed size', what: 'Minified, gzip bytes', cells: (r) => built(r, 'minify', (x) => x.size?.gzip), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
+  { id: 'size-brotli', title: 'Compressed size, brotli', what: 'Minified, brotli bytes', cells: (r) => built(r, 'minify', (x) => x.size?.brotli), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
   { id: 'rebuild-minified', title: 'Rebuild, minified', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'minify') },
   { id: 'rebuild-plain', title: 'Rebuild, plain', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'plain'), note: 'Parcel 3 does not optimize its plain output, which is larger.' },
   { id: 'dev-start', title: 'Dev server start', what: 'Until the page is answered', cells: (r) => served(r, (x) => x.startMed) },
@@ -153,6 +154,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'results3.json'), 'utf8'));
     const drawn = [scoreboard(fixture, 'results3.json'), ...measures.filter((m) => summarize(m.cells(fixture)).of).map((m) => chart(fixture, 'results3.json', m))];
     if (drawn.some((svg) => /NaN|undefined|Infinity/.test(svg))) throw new Error('a chart of the fixture holds a number that is none');
+    // A results file with brotli sizes draws the brotli chart; one without them (older published runs) draws none.
+    const measure = measures.find((m) => m.id === 'size-brotli');
+    if (summarize(measure.cells(fixture)).of) throw new Error('a brotli chart of a file without brotli sizes');
+    const withBrotli = structuredClone(fixture);
+    for (const r of withBrotli.rows) if (r.size) r.size.brotli = Math.round(r.size.gzip * 0.88);
+    const brotli = chart(withBrotli, 'results3.json', measure);
+    if (!summarize(measure.cells(withBrotli)).of || /NaN|undefined|Infinity/.test(brotli) || !brotli.includes('brotli')) throw new Error('the brotli chart');
     const named = { pack: { version: 'rkp 1.2.3' }, tools: { esbuild: '0.1.0 (with more)' } };
     if (versionOf(named, pack) !== '1.2.3' || versionOf(named, 'esbuild') !== '0.1.0') throw new Error('versions');
     let silent = true;

@@ -19,7 +19,7 @@ import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync, 
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { join, dirname } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { here, RK, workloads, createTools, toolVersions, toolExecutables } from './lib.mjs';
 import { measureRebuild, runOutput, verdict } from './rebuild.mjs';
 import { measureDev, devTools, noDevServer } from './dev.mjs';
@@ -91,7 +91,9 @@ const sizeOf = (dir) => {
   const files = readdirSync(dir).filter((f) => /\.m?js$/.test(f));
   const big = files.map((f) => join(dir, f)).sort((a, b) => statSync(b).size - statSync(a).size)[0];
   const data = readFileSync(big);
-  return { bytes: data.length, gzip: gzipSync(data).length };
+  // Brotli at its best setting: what a server that precompresses its files sends.
+  const brotli = brotliCompressSync(data, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: data.length } }).length;
+  return { bytes: data.length, gzip: gzipSync(data).length, brotli };
 };
 
 const readFirst = (file) => {
@@ -253,7 +255,7 @@ for (const mode of modeNames) {
   }
 }
 for (const mode of modeNames.filter((m) => m.startsWith('minify'))) {
-  console.log(table(`${mode}: output KB / gzip KB (${env})`, { mode, of: (r) => `${(r.size.bytes / 1024).toFixed(0)}/${(r.size.gzip / 1024).toFixed(0)}` }));
+  console.log(table(`${mode}: output KB / gzip KB / brotli KB (${env})`, { mode, of: (r) => `${(r.size.bytes / 1024).toFixed(0)}/${(r.size.gzip / 1024).toFixed(0)}/${r.size.brotli == null ? '-' : (r.size.brotli / 1024).toFixed(0)}` }));
   break;
 }
 console.log(table(`${modeNames.at(-1)}: peak memory MB`, { mode: modeNames.at(-1), of: (r) => r.rss.toFixed(0) }));

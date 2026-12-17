@@ -9,7 +9,7 @@ pnpm install --frozen-lockfile --ignore-scripts   # in this folder, once
 node compare.mjs --base PATH/TO/BASE/rkp --head PATH/TO/HEAD/rkp
 ```
 
-It fails when, in either group, the total gzip size grows, or the average package's gzip size grows (the geometric mean, so a
+It fails when, in either group, the total gzip size grows (it also reports the brotli totals, and notes when they grow: brotli is what most servers send, but gzip decides), or the average package's gzip size grows (the geometric mean, so a
 few large packages cannot hide what happens to the rest), or a package that built with the base no longer builds or its
 output no longer parses. A change with a reason to add bytes, such as a fix for wrong output, is run with `--allow-growth`,
 which keeps only the build and parse check. It also prints raw sizes and every package that grew. Nothing from the packages is run: they are
