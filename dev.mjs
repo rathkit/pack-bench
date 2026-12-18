@@ -18,15 +18,19 @@ const HOST = '127.0.0.1';
 // The statement a module needs to take its own update, per tool.
 const accept = { rathkit: 'if (import.meta.hot) import.meta.hot.accept();', vite: 'if (import.meta.hot) import.meta.hot.accept();', webpack: 'if (import.meta.webpackHot) import.meta.webpackHot.accept();', rspack: 'if (import.meta.webpackHot) import.meta.webpackHot.accept();', parcel2: 'if (module.hot) module.hot.accept();', parcel3: 'if (module.hot) module.hot.accept();', esbuild: '' };
 
-const swc = (loader, meta, extra = '') =>
-  `[{ test: /\\.ts$/, loader: ${JSON.stringify(loader)}, options: { jsc: { parser: { syntax: 'typescript' } } }${extra} }, { test: /\\.tsx$/, loader: ${JSON.stringify(loader)}, options: { jsc: { parser: { syntax: 'typescript', tsx: true }, transform: { react: { runtime: 'automatic', development: true, importSource: ${JSON.stringify(meta.jsx ?? 'react')} } } } }${extra} }]`;
-const webpackLike = ({ entry, root, dir, port, meta, rules, mode = 'development' }) => {
+// The values reach each config as data (a JSON file read when the config runs), never spliced into code.
+const writeValues = (dir, name, values) => writeFileSync(join(dir, name), JSON.stringify(values));
+const webpackLike = ({ entry, root, dir, port, meta, loader, ruleExtra = {} }) => {
   const config = join(dir, 'config.mjs');
   mkdirSync(join(dir, 'www'), { recursive: true });
   writeFileSync(join(dir, 'www', 'index.html'), readFileSync(join(root, 'index.html')));
+  writeValues(dir, 'config.values.json', { root, entry: join(root, entry), dist: join(dir, 'dist'), www: join(dir, 'www'), host: HOST, port, loader, ruleExtra, importSource: meta.jsx ?? 'react' });
   writeFileSync(
     config,
-    `export default { mode: 'development', context: ${JSON.stringify(root)}, entry: ${JSON.stringify(join(root, entry))}, target: 'web', externals: [({ request }, done) => (/^node:/.test(request) ? done(null, '{}', 'var') : done())], resolve: { extensions: ['.ts', '.tsx', '.js', '.mjs', '.json'] }, module: { rules: ${rules} }, output: { path: ${JSON.stringify(join(dir, 'dist'))}, filename: 'bundle.js', publicPath: '/' }, devServer: { host: ${JSON.stringify(HOST)}, port: ${port}, hot: true, open: false, allowedHosts: 'all', static: { directory: ${JSON.stringify(join(dir, 'www'))}, watch: false }, client: { overlay: false, logging: 'none' } }, stats: 'errors-only', infrastructureLogging: { level: 'error' } };\n`,
+    `import { readFileSync } from 'node:fs';
+const v = JSON.parse(readFileSync(new URL('./config.values.json', import.meta.url), 'utf8'));
+const jsc = (tsx) => ({ parser: tsx ? { syntax: 'typescript', tsx: true } : { syntax: 'typescript' }, ...(tsx ? { transform: { react: { runtime: 'automatic', development: true, importSource: v.importSource } } } : {}) });
+export default { mode: 'development', context: v.root, entry: v.entry, target: 'web', externals: [({ request }, done) => (/^node:/.test(request) ? done(null, '{}', 'var') : done())], resolve: { extensions: ['.ts', '.tsx', '.js', '.mjs', '.json'] }, module: { rules: [{ test: /\\.ts$/, loader: v.loader, options: { jsc: jsc(false) }, ...v.ruleExtra }, { test: /\\.tsx$/, loader: v.loader, options: { jsc: jsc(true) }, ...v.ruleExtra }] }, output: { path: v.dist, filename: 'bundle.js', publicPath: '/' }, devServer: { host: v.host, port: v.port, hot: true, open: false, allowedHosts: 'all', static: { directory: v.www, watch: false }, client: { overlay: false, logging: 'none' } }, stats: 'errors-only', infrastructureLogging: { level: 'error' } };\n`,
   );
   return config;
 };
@@ -37,11 +41,12 @@ export const devTools = {
   esbuild: ({ entry, root, dir, port }) => ({ spec: { cmd: esbuildBinary(), args: [entry, '--bundle', '--format=esm', '--platform=browser', `--outdir=${join(root, 'out')}`, `--servedir=${root}`, `--serve=${HOST}:${port}`, '--watch=forever', '--log-level=error', '--define:process.env.NODE_ENV="development"', '--loader:.js=jsx'] }, script: `/out/${basename(entry, extname(entry))}.js`, channel: { kind: 'sse', path: '/esbuild', event: 'change', hit: () => true } }),
   vite: ({ root, dir, port, entry }) => {
     const config = join(dir, 'vite.config.mjs');
-    writeFileSync(config, `export default { root: ${JSON.stringify(root)}, configFile: false, logLevel: 'error', cacheDir: ${JSON.stringify(join(dir, '.vite'))}, server: { host: ${JSON.stringify(HOST)}, port: ${port}, strictPort: true, open: false } };\n`);
+    writeValues(dir, 'vite.values.json', { root, host: HOST, port, cacheDir: join(dir, '.vite') });
+    writeFileSync(config, `import { readFileSync } from 'node:fs';\nconst v = JSON.parse(readFileSync(new URL('./vite.values.json', import.meta.url), 'utf8'));\nexport default { root: v.root, configFile: false, logLevel: 'error', cacheDir: v.cacheDir, server: { host: v.host, port: v.port, strictPort: true, open: false } };\n`);
     return { spec: { cmd: process.execPath, args: [pkgBin('vite', 'vite'), '--config', config] }, crawl: true, script: `/${entry}`, channel: { kind: 'ws', protocol: 'vite-hmr', token: true, hit: (m) => ['update', 'full-reload'].includes(m.type) } };
   },
-  webpack: ({ entry, root, dir, port, meta }) => ({ spec: { cmd: process.execPath, args: [pkgBin('webpack-cli', 'webpack-cli'), 'serve', '--config', webpackLike({ entry, root, dir, port, meta, rules: swc(createRequireSwc(), meta) })] }, script: '/bundle.js', channel: { kind: 'ws', path: '/ws', hit: (m) => ['ok', 'warnings', 'static-changed'].includes(m.type) } }),
-  rspack: ({ entry, root, dir, port, meta }) => ({ spec: { cmd: process.execPath, args: [pkgBin('@rspack/cli', 'rspack'), 'serve', '--config', webpackLike({ entry, root, dir, port, meta, rules: swc('builtin:swc-loader', meta, ", type: 'javascript/auto'") })] }, script: '/bundle.js', channel: { kind: 'ws', path: '/ws', hit: (m) => ['ok', 'warnings', 'static-changed'].includes(m.type) } }),
+  webpack: ({ entry, root, dir, port, meta }) => ({ spec: { cmd: process.execPath, args: [pkgBin('webpack-cli', 'webpack-cli'), 'serve', '--config', webpackLike({ entry, root, dir, port, meta, loader: createRequireSwc() })] }, script: '/bundle.js', channel: { kind: 'ws', path: '/ws', hit: (m) => ['ok', 'warnings', 'static-changed'].includes(m.type) } }),
+  rspack: ({ entry, root, dir, port, meta }) => ({ spec: { cmd: process.execPath, args: [pkgBin('@rspack/cli', 'rspack'), 'serve', '--config', webpackLike({ entry, root, dir, port, meta, loader: 'builtin:swc-loader', ruleExtra: { type: 'javascript/auto' } })] }, script: '/bundle.js', channel: { kind: 'ws', path: '/ws', hit: (m) => ['ok', 'warnings', 'static-changed'].includes(m.type) } }),
   parcel2: ({ dir, port }) => ({ spec: { cmd: process.execPath, args: [join(here, 'node_modules/parcel2/lib/bin.js'), 'serve', 'index.html', '--port', String(port), '--host', HOST, '--cache-dir', join(dir, '.parcel-cache'), '--dist-dir', join(dir, 'dist'), '--no-autoinstall', '--log-level', 'error'] }, script: null, channel: { kind: 'ws', path: '/', hit: (m) => m.type === 'update' || m.type === 'reload' } }),
   parcel3: ({ dir, port }) => ({ spec: { cmd: parcel3Binary(), args: ['serve', 'index.html', '--port', String(port), '--host', HOST, '--dist-dir', join(dir, 'dist'), '--log-level', 'error'] }, script: null, channel: { kind: 'ws', path: '/', hit: (m) => m.type === 'update' || m.type === 'reload' } }),
 };
