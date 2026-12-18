@@ -3,7 +3,7 @@
 // Without --fresh it rewrites set.json, package.json and pnpm-lock.yaml here. With --fresh it writes a set of packages that are
 // not in set.json into OUTDIR, for the check before a release.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,8 @@ const PER_SCOPE = 3;
 const used = new Set();
 if (fresh) for (const p of Object.values(JSON.parse(readFileSync(join(here, 'set.json'), 'utf8')).groups).flat()) used.add(p.name);
 
-const work = join(tmpdir(), `holdout-${process.pid}`);
+// A folder only this run can use (a name made from the process id could be taken by someone else first).
+const work = mkdtempSync(join(tmpdir(), 'holdout-'));
 const pnpm = (cwd, ...args) => execFileSync('pnpm', args, { cwd, stdio: 'ignore' });
 const manifest = (dependencies) => `${JSON.stringify({ name: 'rathkit-pack-bench-holdout', private: true, type: 'module', description: 'Packages outside the benchmark, bundled to see that a change in Pack is general; see README.md', dependencies, packageManager: 'pnpm@12.14.0' }, null, 2)}\n`;
 
