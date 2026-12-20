@@ -15,8 +15,8 @@ const dig = (o, path) => path.split('.').reduce((v, k) => (v == null ? undefined
 
 export const problems = (results, { smoke = false, noGit = false } = {}) => {
   const out = [];
-  // webpack and Rollup came later: their versions are required only when the results hold rows for them.
-  const extra = ['webpack', 'rollup'].filter((t) => Array.isArray(results.rows) && results.rows.some((r) => r.tool === t)).map((t) => `tools.${t}`);
+  // webpack, Rollup and Bun came later: their versions are required only when the results hold rows for them.
+  const extra = ['webpack', 'rollup', 'bun'].filter((t) => Array.isArray(results.rows) && results.rows.some((r) => r.tool === t)).map((t) => `tools.${t}`);
   for (const path of [...required, ...extra]) {
     const v = dig(results, path);
     if (v === undefined || v === null || v === '') {

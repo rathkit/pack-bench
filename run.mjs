@@ -4,7 +4,7 @@
 //   container/run.sh --pack-bin PATH -- [options] [workload...]     (the only way a published figure is made)
 //
 //   --runs N          timed runs per case, after one warm-up run (default 7)
-//   --tools a,b,c     rathkit, esbuild, rolldown, rspack, vite, webpack, rollup, parcel2, parcel3 (default rathkit; the others are for development only)
+//   --tools a,b,c     rathkit, bun, esbuild, rolldown, rspack, vite, webpack, rollup, parcel2, parcel3 (default rathkit; the others are for development only)
 //   --env production  define process.env.NODE_ENV as "production" in every tool (the default), or `none` for no define
 //   --modes a,b       plain, minify, minify+map (default all three)
 //   --markdown        also print the tables as Markdown

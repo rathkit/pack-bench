@@ -35,6 +35,7 @@ export const report = (res) => {
     `esbuild ${res.tools.esbuild}`, `rolldown ${res.tools.rolldown}`, `@rspack/core ${res.tools.rspack.split(' ')[0]}`, `Vite ${res.tools.vite}`,
     // webpack and Rollup print their plugins and loaders too, because the figure depends on them.
     ...(res.rows.some((r) => r.tool === 'webpack') ? [`webpack ${res.tools.webpack}`] : []),
+    ...(res.rows.some((r) => r.tool === 'bun') ? [`Bun ${res.tools.bun}`] : []),
     ...(res.rows.some((r) => r.tool === 'rollup') ? [`Rollup ${res.tools.rollup}`] : []),
     `Parcel 2 ${res.tools.parcel2}`, `Parcel 3 ${res.tools.parcel3} (an alpha)`,
     // The development servers and checkers come with the sections that use them.

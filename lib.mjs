@@ -39,6 +39,8 @@ export const pkgBin = (name, binName) => {
 };
 // esbuild's native executable, from the platform package that sits next to esbuild (the install script that would link it is not run).
 export const esbuildBinary = () => createRequire(join(pkgDir('esbuild'), 'package.json')).resolve(`@esbuild/${process.platform}-${process.arch}/bin/${process.platform === 'win32' ? 'esbuild.exe' : 'esbuild'}`);
+// Bun's native executable, from the platform package that sits next to the `bun` package (its install script, which would link it, is not run).
+export const bunBinary = () => createRequire(join(pkgDir('bun'), 'package.json')).resolve(`@oven/bun-${process.platform}-${process.arch}/bin/${process.platform === 'win32' ? 'bun.exe' : 'bun'}`);
 export const pkgVersion = (name) => JSON.parse(readFileSync(join(here, 'node_modules', name, 'package.json'), 'utf8')).version;
 
 // Parcel 3 is a native executable that npm installs as a platform package; the `parcel3` launcher is a Node script that starts it,
@@ -71,6 +73,8 @@ const packConfig = (root, meta = {}) => [...packTsconfig(root, meta), ...(meta.c
 export const createTools = ({ production }) => {
   const tools = {
     rathkit: ({ entry, out, minify, map, watch, root = here, meta }) => ({ cmd: RK, args: ['bundle', entry, '--outfile', out, '--no-config', ...packConfig(root, meta), ...(production ? ['--define', `process.env.NODE_ENV=${NODE_ENV}`] : []), ...(minify ? ['--minify'] : []), ...(map ? ['--sourcemap'] : []), ...(watch ? ['--watch'] : [])] }),
+    // `bun build` bundles for the Node target as ESM; Node's built-in modules stay external by themselves. It reads TypeScript, JSX and tsconfig paths itself.
+    bun: ({ entry, out, minify, map, watch }) => ({ cmd: bunBinary(), args: ['build', entry, `--outfile=${out}`, '--target=node', '--format=esm', ...(production ? [`--define=process.env.NODE_ENV=${NODE_ENV}`] : []), ...(minify ? ['--minify'] : []), `--sourcemap=${map ? 'external' : 'none'}`, ...(watch ? ['--watch', '--no-clear-screen'] : [])] }),
     esbuild: ({ entry, out, minify, map, watch }) => ({ cmd: esbuildBinary(), args: [entry, '--bundle', '--format=esm', '--platform=node', `--outfile=${out}`, '--log-level=error', '--banner:js=import { createRequire as __rkRequire } from "node:module"; import { fileURLToPath as __rkPath } from "node:url"; import { dirname as __rkDir } from "node:path"; const require = __rkRequire(import.meta.url), __filename = __rkPath(import.meta.url), __dirname = __rkDir(__filename);', ...(production ? [`--define:process.env.NODE_ENV=${NODE_ENV}`] : []), ...(minify ? ['--minify'] : []), ...(map ? ['--sourcemap'] : []), ...(watch ? ['--watch=forever'] : [])] }),
     rolldown: ({ entry, out, minify, map, watch }) => ({ cmd: process.execPath, args: [pkgBin('rolldown', 'rolldown'), entry, '--file', out, '--format', 'esm', '--platform', 'node', ...(production ? ['--transform.define', `process.env.NODE_ENV=${NODE_ENV}`] : []), ...(minify ? ['--minify'] : []), ...(map ? ['--sourcemap'] : []), ...(watch ? ['--watch'] : [])] }),
     rspack: ({ entry, out, minify, map, dir, root = here, meta = {}, watch, check }) => {
@@ -153,6 +157,7 @@ const parcelCase = ({ entry, minify, map, dir, root = here }) => ({
 });
 
 export const toolVersions = () => ({
+  bun: pkgVersion('bun'),
   esbuild: pkgVersion('esbuild'),
   rolldown: pkgVersion('rolldown'),
   rspack: `${pkgVersion('@rspack/core')} (cli ${pkgVersion('@rspack/cli')})`,
@@ -167,4 +172,4 @@ export const toolVersions = () => ({
   webpackDevServer: pkgVersion('webpack-dev-server'),
   rspackDevServer: pkgVersion('@rspack/dev-server'),
 });
-export const toolExecutables = () => ({ esbuild: esbuildBinary(), rolldown: pkgBin('rolldown', 'rolldown'), rspack: pkgBin('@rspack/cli', 'rspack'), vite: pkgBin('vite', 'vite'), webpack: pkgBin('webpack-cli', 'webpack-cli'), rollup: pkgBin('rollup', 'rollup'), parcel2: join(here, 'node_modules/parcel2/lib/bin.js'), parcel3: parcel3Binary() });
+export const toolExecutables = () => ({ bun: bunBinary(), esbuild: esbuildBinary(), rolldown: pkgBin('rolldown', 'rolldown'), rspack: pkgBin('@rspack/cli', 'rspack'), vite: pkgBin('vite', 'vite'), webpack: pkgBin('webpack-cli', 'webpack-cli'), rollup: pkgBin('rollup', 'rollup'), parcel2: join(here, 'node_modules/parcel2/lib/bin.js'), parcel3: parcel3Binary() });
