@@ -43,7 +43,8 @@ benchmark, or `pnpm install`, outside it.
   `node_modules/.bin` (which would add a shell and a Node start-up to its time): esbuild and Parcel 3 as their native
   executables, and rolldown, rspack, Vite, webpack, Rollup and Parcel 2 as `node <the package's bin file>`, so those six include Node's own
   start-up. `launch` in the results records this (`direct`; `shim` is the older method).
-- **Cold:** every run is one fresh container (`--rm`), so no tool keeps a cache from one run to the next. The operating
+- **Cold:** every benchmark is one fresh container (`--rm`), so no cache is left from an earlier one. The warm-up and the timed
+  builds share that container, so Pack's minifier cache, which is on by default, is turned off for them (`RATHKIT_CACHE=off`). The operating
   system's page cache is warm, because the single warm-up run is part of the method. Outputs go to a RAM disk, so disk speed is out of the timing for every tool alike.
 - **Workloads (15):** the TypeScript 5.9 compiler, three.js, lodash-es (`export *`), React with react-dom/server, an rxjs
   pipeline, and these, each written for this repository and installed with its framework from the lockfile:

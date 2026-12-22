@@ -80,9 +80,12 @@ for (const need of [existsSync(RK) ? null : `the rathkit-pack binary (cargo buil
   }
 }
 
+// Pack keeps a minifier cache on disk unless it is told not to. The warm-up run would fill it and the timed runs would read it, while the other tools
+// start cold. (The rebuild and development server measurements start their tools themselves and keep each tool's defaults.)
+const coldEnv = { ...process.env, RATHKIT_CACHE: 'off' };
 const run = (spec, cwd) => {
   const t = process.hrtime.bigint();
-  const r = spawnSync('/usr/bin/time', ['-f', '%M', '--', spec.cmd, ...spec.args], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync('/usr/bin/time', ['-f', '%M', '--', spec.cmd, ...spec.args], { cwd, env: coldEnv, encoding: 'utf8', maxBuffer: 1 << 28 });
   const ms = Number(process.hrtime.bigint() - t) / 1e6;
   return { ms, rss: Number((r.stderr.trim().split('\n').pop() ?? '').trim()), ok: r.status === 0, err: r.stderr };
 };
