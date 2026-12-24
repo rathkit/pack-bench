@@ -23,6 +23,8 @@ benchmark, or `pnpm install`, outside it.
 
 - **What is timed:** the whole command from start to exit, start-up included (`/usr/bin/time`), after one warm-up run; the
   median of 7 runs is shown. Peak memory is the largest resident set of one process (`%M`).
+- **Taking turns:** in the build tables the tools run one after another in rounds, one run each, and every round starts with the next tool. No
+  tool does all its runs first (until December 24, 2026 each tool did all of its runs before the next one started).
 - **What is compared:** the same entry, producing one ES module file for Node, with `process.env.NODE_ENV` defined as
   `"production"` in every tool (`--env none` leaves it out), in three modes: plain, minified, and minified with a source map.
 - **Do the outputs work:** each output that can run is run, and what it prints is compared with the first tool's output

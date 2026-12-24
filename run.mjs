@@ -3,7 +3,7 @@
 //
 //   container/run.sh --pack-bin PATH -- [options] [workload...]     (the only way a published figure is made)
 //
-//   --runs N          timed runs per case, after one warm-up run (default 7)
+//   --runs N          timed runs per case, after one warm-up run (default 7); the tools take turns
 //   --tools a,b,c     rathkit, bun, esbuild, rolldown, rspack, vite, webpack, rollup, parcel2, parcel3 (default rathkit; the others are for development only)
 //   --env production  define process.env.NODE_ENV as "production" in every tool (the default), or `none` for no define
 //   --modes a,b       plain, minify, minify+map (default all three)
@@ -146,27 +146,31 @@ for (const [name, meta] of Object.entries(workloads)) {
   for (const mode of noBuild ? [] : modeNames) {
     const { minify, map } = allModes[mode];
     let reference = null;
-    for (const tool of selected) {
+    const cases = selected.map((tool) => {
       const dir = join(workDir, 'out', `${name}-${mode}-${tool}`);
       rmSync(dir, { recursive: true, force: true });
       mkdirSync(dir, { recursive: true });
       const out = join(dir, 'out.mjs');
-      const spec = tools[tool]({ entry, out, minify, map, dir, meta });
-      const times = [], rss = [];
-      let failed = null;
-      for (let i = -1; i < runs; i++) {
-        rmSync(out, { force: true });
-        if (spec.produced) rmSync(spec.produced, { force: true });
-        const r = run(spec, here);
-        if (!r.ok) {
-          failed = r.err.trim().split('\n').slice(-2).join(' | ').slice(0, 160);
-          break;
-        }
-        if (i >= 0) {
-          times.push(r.ms);
-          rss.push(r.rss);
+      return { tool, dir, out, spec: tools[tool]({ entry, out, minify, map, dir, meta }), times: [], rss: [], failed: null };
+    });
+    // Every tool runs once per round, the warm-up round first, and each round starts with the next tool: a machine that gets slower or faster
+    // during a workload does so for all of them, and none is always the first or always behind the same one.
+    for (let i = -1; i < runs; i++) {
+      for (let k = 0; k < cases.length; k++) {
+        const c = cases[(i + 1 + k) % cases.length];
+        if (c.failed) continue;
+        rmSync(c.out, { force: true });
+        if (c.spec.produced) rmSync(c.spec.produced, { force: true });
+        const r = run(c.spec, here);
+        if (!r.ok) c.failed = r.err.trim().split('\n').slice(-2).join(' | ').slice(0, 160);
+        else if (i >= 0) {
+          c.times.push(r.ms);
+          c.rss.push(r.rss);
         }
       }
+    }
+    for (const { tool, dir, out, spec, times, rss, failed: broken } of cases) {
+      let failed = broken;
       if (!failed && spec.produced) {
         if (existsSync(spec.produced)) renameSync(spec.produced, out);
         else failed = `no output at ${spec.produced}`;
