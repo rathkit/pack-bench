@@ -80,6 +80,8 @@ benchmark, or `pnpm install`, outside it.
   setting the build uses (without it it cannot resolve packages that only have `exports`). webpack and rspack leave `node:` imports
   as empty externals (webpack cannot read them for a browser target, and Svelte's server runtime names one), and the
   notice that ends a rebuild with warnings (`warnings`) counts like `ok`, since the dev server's client applies the update after either.
+  Until the server answers, the page is asked for again 1 ms after each refusal, for every tool. Results from before 2026-12-24 waited 5 ms, which gave
+  servers that were ready within about 7 ms the same figure: starts from before and after are not comparable.
 - **Build plus type check (`--typecheck`):** for the TypeScript workloads only, a separate table. Each tool is set up the way it is commonly used:
   a separate `tsc --noEmit` (esbuild, rolldown, Parcel 2 and 3; Vite's starter template runs `tsc -b` before `vite build`), the
   checker plugin of its own bundler (`ts-checker-rspack-plugin` for rspack, `fork-ts-checker-webpack-plugin` for webpack, both

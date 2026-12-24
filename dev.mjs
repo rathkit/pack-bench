@@ -61,6 +61,9 @@ const fetchText = async (port, path) => {
   const body = await r.text();
   return { status: r.status, body, type: r.headers.get('content-type') ?? '' };
 };
+// How long to wait before the page is asked for again, in ms. A server that comes up during the wait is not seen until it is over, so with a long one
+// every fast server gets the same figure. (It was 5 until 2026-12-24.)
+const RETRY = 1;
 // Ask for the page, then for each script and each module they import, six at a time. Returns how many files were fetched.
 const loadPage = async (port, script, crawl, ready, timeoutMs, running) => {
   const end = hr() + timeoutMs;
@@ -72,7 +75,7 @@ const loadPage = async (port, script, crawl, ready, timeoutMs, running) => {
       const page = await fetchText(port, '/');
       // Pack listens before its first build has finished, and until then the page still names the source file.
       if (page.status !== 200 || (ready && !ready(page.body))) {
-        await sleep(5);
+        await sleep(RETRY);
         continue;
       }
       let level = script ? [script] : [...page.body.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
@@ -106,7 +109,7 @@ const loadPage = async (port, script, crawl, ready, timeoutMs, running) => {
       return fetched;
     } catch (e) {
       lastError = String(e.message ?? e);
-      await sleep(5);
+      await sleep(RETRY);
     }
   }
 };
