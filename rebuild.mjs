@@ -36,23 +36,31 @@ const stamp = (file) => {
   }
 };
 // Wait until `file` holds text that `test` accepts and then stays unchanged for `quietMs`: a tool may write its output in pieces, and the piece
-// with the change need not be the last. The time returned is that of the last change seen, so the quiet wait is not part of it. Polls the file's
-// time and size every 2 ms and reads it only when those changed.
-export const waitFor = async (file, test, ms, running, quietMs = 50) => {
+// with the change need not be the last. The time returned is when the last change was seen: neither the quiet wait nor reading the file is part of it.
+// Polls the file's time and size and reads it only when those changed: with `before` (the file's stamp before the edit) about every 0.1 ms and
+// without reading what was there before, else every 2 ms.
+const nap = new Int32Array(new SharedArrayBuffer(4));
+export const waitFor = async (file, test, ms, running, quietMs = 50, before = null) => {
   const end = hr() + ms;
-  let seen = null;
+  let seen = before;
   let found = null;
   while (hr() < end) {
     const now = stamp(file);
     if (now !== seen) {
       seen = now;
       found = null;
+      const at = hr();
       try {
-        if (now && test(readFileSync(file, 'utf8'))) found = hr();
+        if (now && test(readFileSync(file, 'utf8'))) found = at;
       } catch {}
     } else if (found !== null && hr() - found >= quietMs) return found;
     if (found === null && running && running.code !== undefined && running.code !== null) return null;
-    await sleep(2);
+    if (before === null || found !== null) await sleep(2);
+    else {
+      // A timer is no finer than 1 ms. The tool's own output is read in between.
+      Atomics.wait(nap, 0, 0, 0.1);
+      await new Promise((done) => setImmediate(done));
+    }
   }
   return null;
 };
@@ -96,9 +104,10 @@ export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, e
     for (let k = 1; k <= edits; k++) {
       const n = 4242000 + k;
       const pattern = new RegExp(`__rkEdit\\s*=\\s*${n}\\b`);
+      const before = stamp(watched);
       const t = hr();
       writeFileSync(editFile, `${original}\nglobalThis.__rkEdit = ${n};\n`);
-      const done = await waitFor(watched, (text) => pattern.test(text), editMs, running);
+      const done = await waitFor(watched, (text) => pattern.test(text), editMs, running, 50, before);
       if (done === null) {
         result.failed = `edit ${k}: no rebuild within ${editMs / 1000} s${running.code !== undefined && running.code !== null ? ` (the tool exited with ${running.code})` : ''}`;
         break;

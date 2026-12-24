@@ -61,8 +61,11 @@ benchmark, or `pnpm install`, outside it.
   `packageExports` resolver option on (`package.json`), without which it cannot resolve packages that only have `exports`.
 - **Warm rebuild (`--rebuild`):** each tool runs in its own watch mode on a writable copy of the project (in plain and in minified
   mode); the first build is waited for, then one project file is changed again and again (7 times), and the time from writing the
-  file to the output holding the change is taken (the output file is polled every 2 ms). The file must then stay unchanged for
-  50 ms, and the time is that of its last change, so a tool that writes its output in pieces is timed to the last piece. After the
+  file to the output file changing is taken, once the file is seen to hold the change (its time and size are looked at about every
+  0.1 ms). Reading the file and searching it for the change is not part of the time. The file must then stay unchanged for
+  50 ms, and the time is that of its last change, so a tool that writes its output in pieces is timed to the last piece. (Results
+  from before 2026-12-24 looked every 2 ms and counted the reading and searching, of the old output too: 7 to 10 ms for the
+  TypeScript compiler, more than the rebuild itself took in Pack or Parcel 3. They cannot be compared with later ones.) After the
   last change the output's size is recorded and it is run and compared as in the build table (`runs`); the report marks a time
   whose output does not do what the others do. Each tool uses its default watcher: Pack, Parcel and the Node tools use the
   operating system's file events, and esbuild scans for changes in rounds. Parcel 2 has no minified
