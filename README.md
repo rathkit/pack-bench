@@ -108,7 +108,7 @@ benchmark, or `pnpm install`, outside it.
 You need Docker (or Podman) and a Pack binary built for glibc 2.41 or older.
 
 ```sh
-# 1. Build Pack from a commit, offline, in a pinned Rust image. WORK_DIR must be a folder the engine can see.
+# 1. Build Pack from a commit, offline, in a pinned Rust image (Rust 1.101.0, container/rust.Containerfile). WORK_DIR must be a folder the engine can see.
 container/build-pack.sh ../pack <commit> <out-dir> <work-dir>
 
 # 2. Run. Everything after -- goes to run.mjs.
