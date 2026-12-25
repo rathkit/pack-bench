@@ -98,6 +98,8 @@ benchmark, or `pnpm install`, outside it.
   VM's virtual CPUs, which Hyper-V can still move across physical cores. Load on the Windows side is invisible inside the VM.
   The default cpuset is `2-9` (8 logical CPUs) and stays fixed across published runs; multithreaded tools behave differently
   with fewer CPUs.
+- Each measurement (the builds of one workload in one mode, or one tool's rebuilds, server or type check) runs in a process of its own. Starting a
+  program takes longer the more memory the process that starts it holds, so one process for a whole run would add to every figure as the run goes on.
 - The overlay file system, the tmpfs outputs and the seccomp filter move times a little against a run on the host. Do not mix
   figures from host runs and container runs in one table.
 - Parcel 3 is an alpha. Sizes depend on the entry point a tool picks (rxjs has an ES and a CommonJS build).

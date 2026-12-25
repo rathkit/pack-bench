@@ -161,17 +161,20 @@ const listen = async (port, channel, events) => {
   return () => ws.close();
 };
 
-let portCounter = 5200;
+// Ports a browser's fetch, and so Node's, refuses to open ("bad port" in the Fetch standard), between 5200 and 32767. A server on one of them looks as if
+// it never answered.
+const REFUSED = new Set([6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
 const html = (meta, entry, tool) => {
   const src = tool === 'esbuild' ? `/out/${basename(entry, extname(entry))}.js` : tool === 'webpack' || tool === 'rspack' ? '/bundle.js' : tool.startsWith('parcel') ? `./${entry}` : `/${entry}`;
   return `<!doctype html>\n<html><head><meta charset="utf-8"><title>bench</title></head><body><div id="app"></div>\n<script ${tool === 'webpack' || tool === 'rspack' ? '' : 'type="module" '}src="${src}"></script>\n</body></html>\n`;
 };
 
 // opts: tool, name, meta, workDir, runs, edits
-export const measureDev = async ({ tool, name, meta, workDir, runs = 7, edits = 7, settleMs = 600, readyMs = 120000, editMs = 30000 }) => {
+export const measureDev = async ({ tool, name, meta, workDir, runs = 7, edits = 7, firstPort = 5200, settleMs = 600, readyMs = 120000, editMs = 30000 }) => {
   const key = `${name}-dev-${tool}`;
   const proj = join(workDir, 'dev', key);
   const dir = join(workDir, 'dev-out', key);
+  let nextPort = firstPort;
   const result = { start: [], hmr: [], hmrType: null, files: null, rss: null, failed: null };
   copyProject(meta, proj);
   // Parcel reads its settings from package.json. The build's `targets` would make it build for Node, so the page gets none of them, but the resolver setting
@@ -188,7 +191,8 @@ export const measureDev = async ({ tool, name, meta, workDir, runs = 7, edits = 
     for (let i = -1; i < runs; i++) {
       rmSync(dir, { recursive: true, force: true });
       mkdirSync(dir, { recursive: true });
-      const port = portCounter++;
+      while (REFUSED.has(nextPort)) nextPort++;
+      const port = nextPort++;
       const d = devTools[tool]({ entry: meta.entry, root: proj, dir, port, meta });
       const t0 = hr();
       const running = new Running(d.spec, { cwd: proj });

@@ -15,15 +15,15 @@
 // RATHKIT_PACK_BIN names the rathkit-pack binary (default ../target/release/rkp).
 // PACK_COMMIT, BENCH_COMMIT, IMAGE_ID and HOST_NOTE (set by container/run.sh) go into results.json.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync, existsSync, renameSync, realpathSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { join, dirname } from 'node:path';
-import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { here, RK, workloads, createTools, toolVersions, toolExecutables } from './lib.mjs';
-import { measureRebuild, runOutput, verdict } from './rebuild.mjs';
-import { measureDev, devTools, noDevServer } from './dev.mjs';
-import { measureCheck, measureTsc, setups } from './typecheck.mjs';
+import { allModes } from './builds.mjs';
+import { inFreshProcess } from './cell.mjs';
+import { devTools, noDevServer } from './dev.mjs';
+import { setups } from './typecheck.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -38,7 +38,6 @@ const workDir = option('--work', here);
 const resultsFile = option('--results', join(here, 'results.json'));
 const listTools = args.includes('--list-tools') && args.splice(args.indexOf('--list-tools'), 1).length > 0;
 const markdown = args.includes('--markdown') && args.splice(args.indexOf('--markdown'), 1).length > 0;
-const allModes = { plain: { minify: false, map: false }, minify: { minify: true, map: false }, 'minify+map': { minify: true, map: true } };
 const modeNames = option('--modes', Object.keys(allModes).join(',')).split(',');
 const production = env === 'production';
 const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
@@ -79,25 +78,6 @@ for (const need of [existsSync(RK) ? null : `the rathkit-pack binary (cargo buil
     process.exit(2);
   }
 }
-
-// Pack keeps a minifier cache on disk unless it is told not to. The warm-up run would fill it and the timed runs would read it, while the other tools
-// start cold. (The rebuild and development server measurements start their tools themselves and keep each tool's defaults.)
-const coldEnv = { ...process.env, RATHKIT_CACHE: 'off' };
-const run = (spec, cwd) => {
-  const t = process.hrtime.bigint();
-  const r = spawnSync('/usr/bin/time', ['-f', '%M', '--', spec.cmd, ...spec.args], { cwd, env: coldEnv, encoding: 'utf8', maxBuffer: 1 << 28 });
-  const ms = Number(process.hrtime.bigint() - t) / 1e6;
-  return { ms, rss: Number((r.stderr.trim().split('\n').pop() ?? '').trim()), ok: r.status === 0, err: r.stderr };
-};
-const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const sizeOf = (dir) => {
-  const files = readdirSync(dir).filter((f) => /\.m?js$/.test(f));
-  const big = files.map((f) => join(dir, f)).sort((a, b) => statSync(b).size - statSync(a).size)[0];
-  const data = readFileSync(big);
-  // Brotli at its best setting: what a server that precompresses its files sends.
-  const brotli = brotliCompressSync(data, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: data.length } }).length;
-  return { bytes: data.length, gzip: gzipSync(data).length, brotli };
-};
 
 const readFirst = (file) => {
   try {
@@ -140,68 +120,27 @@ const save = () => {
 const fmt = (r) => (r.failed ? `FAILED ${r.failed}` : `med ${r.med?.toFixed(1)} ms  min ${r.min?.toFixed(1)} ms  rss ${r.rss?.toFixed(0)} MB`);
 // What a workload's program prints, from the first output of the build table that printed something; the rebuild measurements compare with it.
 const printedBy = {};
+let firstPort = 5200;
 for (const [name, meta] of Object.entries(workloads)) {
-  const entry = meta.entry;
   if (only.length && !only.includes(name)) continue;
   for (const mode of noBuild ? [] : modeNames) {
-    const { minify, map } = allModes[mode];
-    let reference = null;
-    const cases = selected.map((tool) => {
-      const dir = join(workDir, 'out', `${name}-${mode}-${tool}`);
-      rmSync(dir, { recursive: true, force: true });
-      mkdirSync(dir, { recursive: true });
-      const out = join(dir, 'out.mjs');
-      return { tool, dir, out, spec: tools[tool]({ entry, out, minify, map, dir, meta }), times: [], rss: [], failed: null };
-    });
-    // Every tool runs once per round, the warm-up round first, and each round starts with the next tool: a machine that gets slower or faster
-    // during a workload does so for all of them, and none is always the first or always behind the same one.
-    for (let i = -1; i < runs; i++) {
-      for (let k = 0; k < cases.length; k++) {
-        const c = cases[(i + 1 + k) % cases.length];
-        if (c.failed) continue;
-        rmSync(c.out, { force: true });
-        if (c.spec.produced) rmSync(c.spec.produced, { force: true });
-        const r = run(c.spec, here);
-        if (!r.ok) c.failed = r.err.trim().split('\n').slice(-2).join(' | ').slice(0, 160);
-        else if (i >= 0) {
-          c.times.push(r.ms);
-          c.rss.push(r.rss);
-        }
-      }
-    }
-    for (const { tool, dir, out, spec, times, rss, failed: broken } of cases) {
-      let failed = broken;
-      if (!failed && spec.produced) {
-        if (existsSync(spec.produced)) renameSync(spec.produced, out);
-        else failed = `no output at ${spec.produced}`;
-      }
-      let runs_ = '-';
-      if (!failed && meta.run) {
-        const printed = runOutput(out, meta);
-        if (printed !== null && printed.trim() !== '' && reference === null) reference = printed;
-        printedBy[name] ??= reference;
-        // A program that prints nothing, where the others print something, does not count as having worked.
-        runs_ = verdict(printed, reference);
-      }
-      const size = failed ? null : sizeOf(dir);
-      const row = { name, mode, tool, min: failed ? null : Math.min(...times), med: failed ? null : median(times), rss: failed ? null : Math.max(...rss) / 1024, size, runs: runs_, failed };
+    const r = await inFreshProcess('builds', { name, mode, runs, selected, workDir, production });
+    printedBy[name] ??= r.reference ?? undefined;
+    for (const row of r.rows) {
       rows.push(row);
-      console.log(`${name.padEnd(9)} ${mode.padEnd(10)} ${tool.padEnd(8)} ${failed ? 'FAILED ' + failed : `med ${row.med.toFixed(0).padStart(5)} ms  min ${row.min.toFixed(0).padStart(5)} ms  rss ${row.rss.toFixed(0).padStart(4)} MB  out ${(size.bytes / 1024).toFixed(0).padStart(6)} KB  gz ${(size.gzip / 1024).toFixed(0).padStart(5)} KB  runs ${runs_}`}`);
+      const { tool, failed } = row;
+      console.log(`${name.padEnd(9)} ${mode.padEnd(10)} ${tool.padEnd(8)} ${failed ? 'FAILED ' + failed : `med ${row.med.toFixed(0).padStart(5)} ms  min ${row.min.toFixed(0).padStart(5)} ms  rss ${row.rss.toFixed(0).padStart(4)} MB  out ${(row.size.bytes / 1024).toFixed(0).padStart(6)} KB  gz ${(row.size.gzip / 1024).toFixed(0).padStart(5)} KB  runs ${row.runs}`}`);
     }
   }
   save();
   if (doRebuild) {
     // Without a build table, Pack's own build of the unchanged project gives the reference.
     if (meta.run && !printedBy[name]) {
-      const dir = join(workDir, 'out', `${name}-reference`);
-      rmSync(dir, { recursive: true, force: true });
-      mkdirSync(dir, { recursive: true });
-      const out = join(dir, 'out.mjs');
-      if (run(tools.rathkit({ entry, out, minify: false, map: false, dir, meta }), here).ok) printedBy[name] = runOutput(out, meta);
+      printedBy[name] = (await inFreshProcess('reference', { name, workDir, production })) ?? undefined;
     }
     for (const mode of rebuildModes) {
       for (const tool of selected) {
-        const r = await measureRebuild({ tool, name, meta, mode, tools, workDir, edits, reference: printedBy[name] ?? null }).catch((e) => ({ start: null, times: [], rss: null, failed: `harness: ${e.message}` }));
+        const r = await inFreshProcess('rebuild', { production, tool, name, mode, workDir, edits, reference: printedBy[name] ?? null }).catch((e) => ({ start: null, times: [], rss: null, failed: `harness: ${e.message}` }));
         rebuild.push({ name, mode, tool, ...r });
         console.log(`${name.padEnd(9)} rebuild ${mode.padEnd(7)} ${tool.padEnd(8)} ${r.unsupported ? 'n/a: ' + r.unsupported : r.failed && !r.times.length ? 'FAILED ' + r.failed : `first build ${r.start?.toFixed(0)} ms, rebuild ${fmt(r)}  out ${r.bytes ?? '-'} B  runs ${r.runs}${r.failed ? ` (${r.failed})` : ''}`}`);
         save();
@@ -211,19 +150,21 @@ for (const [name, meta] of Object.entries(workloads)) {
   if (doDev && meta.web) {
     for (const tool of selected) {
       if (!devTools[tool]) continue;
-      const r = await measureDev({ tool, name, meta, workDir, runs, edits }).catch((e) => ({ start: [], hmr: [], failed: `harness: ${e.message}` }));
+      const r = await inFreshProcess('dev', { tool, name, workDir, runs, edits, firstPort }).catch((e) => ({ start: [], hmr: [], failed: `harness: ${e.message}` }));
+      // The next server gets ports that no earlier one had (each start takes one, and one is for the warm-up).
+      firstPort += runs + 20;
       dev.push({ name, tool, ...r });
       console.log(`${name.padEnd(9)} dev     ${tool.padEnd(8)} ${r.failed ? 'FAILED ' + r.failed : `start med ${r.startMed?.toFixed(0)} ms (${r.files} files), hmr med ${r.hmrMed?.toFixed(1) ?? '-'} ms ${r.hmrType ?? ''}${r.hmrFailed ? ` (${r.hmrFailed})` : ''}, rss ${r.rss?.toFixed(0)} MB`}`);
       save();
     }
   }
   if (doCheck && meta.ts) {
-    const base = await measureTsc({ name, meta, runs });
+    const base = await inFreshProcess('tsc', { name, runs });
     typecheck.push(base);
     console.log(`${name.padEnd(9)} check   tsc      ${base.withCheck.failed ?? fmt(base.withCheck)}`);
     for (const tool of selected) {
       if (!setups[tool]) continue;
-      const r = await measureCheck({ tool, name, meta, tools, workDir, runs }).catch((e) => ({ name, tool, failed: `harness: ${e.message}`, buildOnly: {}, withCheck: {} }));
+      const r = await inFreshProcess('check', { production, tool, name, workDir, runs }).catch((e) => ({ name, tool, failed: `harness: ${e.message}`, buildOnly: {}, withCheck: {} }));
       typecheck.push(r);
       console.log(`${name.padEnd(9)} check   ${tool.padEnd(8)} ${r.failed ?? `build ${fmt(r.buildOnly)} | with check ${fmt(r.withCheck)}`}`);
       save();

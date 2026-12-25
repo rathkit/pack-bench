@@ -52,9 +52,11 @@ stamp=$(date -u +%Y%m%dT%H%M%SZ)
 # The root file system is read-only. Parcel 2 makes /bench/.parcel-cache even with --no-cache, so that one path is a small tmpfs
 # (nothing is kept between runs, and no tool option changes). If another tool must write under /bench, remove --read-only instead
 # (the writable layer goes away with --rm); results.json records which one was used.
+# --init: something has to collect dead processes whose parent is gone (Parcel leaves about two per development server). Without it a long run gathers
+# a thousand of them, and the memory sampler, which reads every process while a server is timed, adds 13 ms per thousand to each hot update.
 user="$(id -u):$(id -g)"
 [ "$engine" != podman ] || user=0:0
-"$engine" run --rm \
+"$engine" run --rm --init \
   --network none \
   --read-only --tmpfs /work:rw,exec,size=6g --tmpfs /tmp:rw,exec,size=1g --tmpfs /bench/.parcel-cache:rw,exec,size=512m,mode=1777 \
   --cpuset-cpus "${CPUSET:-2-9}" --memory 12g --memory-swap 12g --pids-limit 4096 \
