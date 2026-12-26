@@ -17,9 +17,9 @@ const served = (res, key) => (res.dev ?? []).map((r) => ({ name: r.name, tool: r
 export const measures = [
   { id: 'build-time', title: 'Build time', what: 'Minified build', cells: (r) => built(r, 'minify', (x) => x.med) },
   { id: 'build-memory', title: 'Build memory', what: 'Peak memory, minified build', cells: (r) => built(r, 'minify', (x) => x.rss) },
-  { id: 'size-minified', title: 'Output size', what: 'Minified bytes', cells: (r) => built(r, 'minify', (x) => x.size?.bytes), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
-  { id: 'size-gzip', title: 'Compressed size', what: 'Minified, gzip bytes', cells: (r) => built(r, 'minify', (x) => x.size?.gzip), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
-  { id: 'size-brotli', title: 'Compressed size, brotli', what: 'Minified, brotli bytes', cells: (r) => built(r, 'minify', (x) => x.size?.brotli), note: 'Includes the 1,500-module app, where rspack and Rollup write far less (dead code Pack keeps).' },
+  { id: 'size-minified', title: 'Output size', what: 'Minified bytes', cells: (r) => built(r, 'minify', (x) => x.size?.bytes), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
+  { id: 'size-gzip', title: 'Compressed size', what: 'Minified, gzip bytes', cells: (r) => built(r, 'minify', (x) => x.size?.gzip), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
+  { id: 'size-brotli', title: 'Compressed size, brotli', what: 'Minified, brotli bytes', cells: (r) => built(r, 'minify', (x) => x.size?.brotli), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
   { id: 'rebuild-minified', title: 'Rebuild, minified', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'minify') },
   { id: 'rebuild-plain', title: 'Rebuild, plain', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'plain'), note: 'Parcel 3 does not optimize its plain output, which is larger.' },
   { id: 'dev-start', title: 'Dev server start', what: 'Until the page is answered', cells: (r) => served(r, (x) => x.startMed) },

@@ -75,7 +75,12 @@ benchmark, or `pnpm install`, outside it.
   have none). No browser is used: a page load is imitated by asking for the page, the scripts it names and (for Vite, which does not bundle) every module those
   import, six requests at a time; the server is started when all are answered. HMR latency is from writing a change to a module that
   already accepts its own update to the update notice on the tool's own event channel; what the page then does with it is not
-  measured, and the served code is not run. Pack is given the workload's `tsconfig.json` where the build is. The TypeScript compiler workload is not served: it is a library for Node with no page, it needs `fs`, `path`, `os` and other
+  measured, and the served code is not run.
+  **An update notice** is, for every tool, the first message after the change, on the channel the tool's own browser client listens to,
+  that makes that client act on it: `update` or `full-reload` (Vite), `update` or `reload` (Parcel), `ok`, `warnings` or
+  `static-changed` (webpack, rspack), `change` (esbuild), and `hmr`, `css-update` or `full-reload` (Pack). The clock stops when it arrives.
+  The notices still differ in kind: Pack's holds the new code, where esbuild's only says that a build finished and the page fetches it.
+  Pack is given the workload's `tsconfig.json` where the build is. The TypeScript compiler workload is not served: it is a library for Node with no page, it needs `fs`, `path`, `os` and other
   Node modules, and each tool would have to be set up to stub them in its own way. Parcel is given the `packageExports` resolver
   setting the build uses (without it it cannot resolve packages that only have `exports`). webpack and rspack leave `node:` imports
   as empty externals (webpack cannot read them for a browser target, and Svelte's server runtime names one), and the
