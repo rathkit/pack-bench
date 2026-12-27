@@ -12,6 +12,7 @@ const pack = 'rathkit';
 const inMode = (rows, mode) => (rows ?? []).filter((r) => r.mode === mode);
 const built = (res, mode, key) => inMode(res.rows, mode).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !broken(r.runs) ? key(r) : null }));
 const rebuilt = (res, mode) => inMode(res.rebuild, mode).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !broken(r.runs) ? r.med : null }));
+const rebuiltBy = (res, mode, key) => inMode(res.rebuild, mode).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !broken(r.runs) ? key(r) : null }));
 const served = (res, key) => (res.dev ?? []).map((r) => ({ name: r.name, tool: r.tool, value: !r.failed && !libraryRuns(res, r.name, r.tool) ? key(r) : null }));
 
 export const measures = [
@@ -24,6 +25,12 @@ export const measures = [
   { id: 'rebuild-plain', title: 'Rebuild, plain', what: 'Watch mode, one file changed', cells: (r) => rebuilt(r, 'plain'), note: 'Parcel 3 does not optimize its plain output, which is larger.' },
   { id: 'dev-start', title: 'Dev server start', what: 'Until the page is answered', cells: (r) => served(r, (x) => x.startMed) },
   { id: 'hot-update', title: 'Hot update', what: 'From a file change to the update notice', cells: (r) => served(r, (x) => x.hmrMed), note: 'The notices differ in kind between tools.' },
+  { id: 'size-plain', title: 'Output size, unminified', what: 'Unminified bytes', cells: (r) => built(r, 'plain', (x) => x.size?.bytes), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
+  { id: 'size-plain-gzip', title: 'Compressed size, unminified', what: 'Unminified, gzip bytes', cells: (r) => built(r, 'plain', (x) => x.size?.gzip), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
+  { id: 'size-plain-brotli', title: 'Compressed size, unminified, brotli', what: 'Unminified, brotli bytes', cells: (r) => built(r, 'plain', (x) => x.size?.brotli), note: 'The 1,500-module app, mostly code that nothing reads, weighs heavily in these averages.' },
+  { id: 'rebuild-memory-minified', title: 'Rebuild memory, minified', what: 'Peak memory in watch mode, minified', cells: (r) => rebuiltBy(r, 'minify', (x) => x.rss) },
+  { id: 'rebuild-memory-plain', title: 'Rebuild memory, plain', what: 'Peak memory in watch mode, plain', cells: (r) => rebuiltBy(r, 'plain', (x) => x.rss) },
+  { id: 'dev-memory', title: 'Dev server memory', what: 'Peak memory of the development server', cells: (r) => served(r, (x) => x.rss) },
 ];
 
 /** Pack's first places (a tie is not one) and every other tool's figure relative to Pack's. */
