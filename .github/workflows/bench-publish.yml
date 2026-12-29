@@ -1,0 +1,114 @@
+name: bench-publish
+
+# Runs the benchmark on AWS machines of one exact type (the RunsOn runner `bench-publish`), several times on separate machines, and
+# reports how much the runs differ. Started by hand from main only, never by a pull request. It publishes nothing: the results are
+# kept as artifacts, and a figure is still committed to published/ by hand. The job has no secrets and a read-only token.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pack_commit:
+        description: The rathkit/pack commit to measure (all 40 characters)
+        required: true
+      machines:
+        description: How many separate machines run it
+        type: choice
+        options: ["1", "3"]
+        default: "3"
+      passes:
+        description: Timed runs per build (7 or more)
+        default: "7"
+      full:
+        description: Also measure rebuilds, development servers and type checks (about twice as long)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: bench-publish
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: machine ${{ matrix.machine }}
+    # RUNS_ON is the organization's switch for AWS machines. There is no fallback: a shared machine cannot make these figures.
+    if: github.ref == 'refs/heads/main' && vars.RUNS_ON == 'true'
+    runs-on: runs-on=${{ github.run_id }}-m${{ matrix.machine }}/runner=bench-publish
+    timeout-minutes: 340
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(inputs.machines == '3' && '[1,2,3]' || '[1]') }}
+    env:
+      PACK_COMMIT: ${{ inputs.pack_commit }}
+      PASSES: ${{ inputs.passes }}
+      FULL: ${{ inputs.full }}
+    steps:
+      - name: Check the inputs
+        run: |
+          [[ "$PACK_COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::pack_commit must be a full commit hash"; exit 1; }
+          [[ "$PASSES" =~ ^[0-9]{1,2}$ ]] && [ "$PASSES" -ge 7 ] || { echo "::error::passes must be a number from 7 to 99"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Outside the workspace: --publish refuses a tree with files it does not know.
+      - name: Fetch Pack
+        run: |
+          git clone --quiet https://github.com/rathkit/pack "$RUNNER_TEMP/pack"
+          git -C "$RUNNER_TEMP/pack" merge-base --is-ancestor "$PACK_COMMIT" origin/main || { echo "::error::$PACK_COMMIT is not on main of rathkit/pack"; exit 1; }
+      - name: Build Pack offline in the pinned Rust image
+        run: container/build-pack.sh "$RUNNER_TEMP/pack" "$PACK_COMMIT" "$RUNNER_TEMP/rkp" "$RUNNER_TEMP"
+      # container/run.sh builds this same image; doing it first keeps that work out of the minutes before the first measurement.
+      - name: Build the benchmark image
+        run: |
+          snapshot=$(sed -n 's/^ *snapshot=${SNAPSHOT:-\(.*\)}$/\1/p' container/run.sh)
+          [ -n "$snapshot" ] || { echo "::error::no snapshot date found in container/run.sh"; exit 1; }
+          commit=$(git rev-parse HEAD)
+          docker build --build-arg BENCH_COMMIT="$commit" --build-arg SNAPSHOT="$snapshot" -t "pack-bench:$commit" -f container/Containerfile .
+      - name: Wait until the machine is idle
+        run: |
+          for _ in $(seq 60); do
+            load=$(cut -d' ' -f1 /proc/loadavg)
+            awk -v l="$load" 'BEGIN { exit !(l < 0.5) }' && { echo "load $load"; exit 0; }
+            sleep 10
+          done
+          echo "::error::the machine did not become idle (load $load)"; exit 1
+      - name: Measure
+        run: |
+          extra=()
+          [ "$FULL" != true ] || extra=(--rebuild --rebuild-modes plain,minify --dev --typecheck)
+          export HOST_NOTE="AWS $RUNS_ON_INSTANCE_TYPE ($RUNS_ON_INSTANCE_LIFECYCLE, $RUNS_ON_AWS_AZ), Docker $(docker version --format '{{.Server.Version}}')"
+          container/run.sh --pack-bin "$RUNNER_TEMP/rkp/rkp" --publish -- \
+            --tools rathkit,bun,esbuild,rolldown,rspack,vite,webpack,rollup,parcel2,parcel3 --runs "$PASSES" "${extra[@]}"
+      - name: Check the results
+        run: for f in results/*.json; do node tools/check-results.mjs "$f"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-${{ matrix.machine }}
+          path: results/*.json
+          retention-days: 90
+          if-no-files-found: warn
+
+  spread:
+    name: difference between machines
+    needs: run
+    if: inputs.machines == '3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bench-*
+          path: downloaded
+      - run: |
+          node tools/run-spread.mjs downloaded/*/*.json | tee spread.txt
+          { echo '```'; cat spread.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -143,6 +143,11 @@ node tools/check-results.mjs published/<file>.json
 node tools/report.mjs published/<file>.json --into ../pack/docs/benchmarks.md
 ```
 
+### On several AWS machines
+
+The `bench-publish` workflow is started by hand and runs `container/run.sh --publish` on one or three separate machines of one
+exact type. With three, `tools/run-spread.mjs` reports how much the runs differ. It keeps the results as artifacts and publishes nothing.
+
 ### Charts
 
 ```sh
