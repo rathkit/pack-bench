@@ -1,6 +1,6 @@
 name: bench-publish
 
-# Runs the benchmark on AWS machines of one exact type (the RunsOn runner `bench-publish`), several times on separate machines, and
+# Runs the benchmark on AWS machines of one exact type (the RunsOn runner `bench-publish`, or `bench-publish-intel`), several times on separate machines, and
 # reports how much the runs differ. Started by hand from main only, never by a pull request. It publishes nothing: the results are
 # kept as artifacts, and a figure is still committed to published/ by hand. The job has no secrets and a read-only token.
 
@@ -15,6 +15,11 @@ on:
         type: choice
         options: ["1", "3"]
         default: "3"
+      processor:
+        description: The machine type (amd is c8a.4xlarge, intel is c8i.4xlarge)
+        type: choice
+        options: [amd, intel]
+        default: amd
       passes:
         description: Timed runs per build (7 or more)
         default: "7"
@@ -34,7 +39,7 @@ jobs:
     name: machine ${{ matrix.machine }}
     # RUNS_ON is the organization's switch for AWS machines. There is no fallback: a shared machine cannot make these figures.
     if: github.ref == 'refs/heads/main' && vars.RUNS_ON == 'true'
-    runs-on: runs-on=${{ github.run_id }}-m${{ matrix.machine }}/runner=bench-publish
+    runs-on: runs-on=${{ github.run_id }}-m${{ matrix.machine }}/runner=${{ inputs.processor == 'intel' && 'bench-publish-intel' || 'bench-publish' }}
     timeout-minutes: 340
     permissions:
       contents: read
@@ -68,6 +73,9 @@ jobs:
           [ -n "$snapshot" ] || { echo "::error::no snapshot date found in container/run.sh"; exit 1; }
           commit=$(git rev-parse HEAD)
           docker build --build-arg BENCH_COMMIT="$commit" --build-arg SNAPSHOT="$snapshot" -t "pack-bench:$commit" -f container/Containerfile .
+      # Which CPUs share a core decides how many real cores the pinned CPUs are.
+      - name: Show the processor
+        run: lscpu && lscpu -e=CPU,CORE,SOCKET
       - name: Wait until the machine is idle
         run: |
           for _ in $(seq 60); do
