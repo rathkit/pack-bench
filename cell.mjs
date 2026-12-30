@@ -24,6 +24,10 @@ if (process.argv[1] === self && process.argv[2] === '--cell') {
       const { createTools, workloads } = await import('./lib.mjs');
       return (await import('./rebuild.mjs')).measureRebuild({ ...o, meta: workloads[o.name], tools: createTools({ production }) });
     },
+    starts: async ({ production, ...o }) => {
+      const { createTools, workloads } = await import('./lib.mjs');
+      return (await import('./rebuild.mjs')).measureStarts({ ...o, meta: workloads[o.name], tools: createTools({ production }) });
+    },
     dev: async (o) => (await import('./dev.mjs')).measureDev({ ...o, meta: (await import('./lib.mjs')).workloads[o.name] }),
     tsc: async (o) => (await import('./typecheck.mjs')).measureTsc({ ...o, meta: (await import('./lib.mjs')).workloads[o.name] }),
     check: async ({ production, ...o }) => {

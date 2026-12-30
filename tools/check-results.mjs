@@ -27,7 +27,8 @@ export const problems = (results, { smoke = false, noGit = false } = {}) => {
   }
   // Schema 3 adds the optional sections `rebuild`, `dev` and `typecheck` (and the versions of what they use); `rows` is the same as in schema 2.
   // Schema 4 says of every finished rebuild how large its last output was and whether it ran (`bytes`, `runs`).
-  if (![2, 3, 4].includes(results.schema)) out.push(`schema is ${results.schema}, expected 2, 3 or 4`);
+  // Schema 5 times the first build of each watch mode `starts` times (`starts` and `startMed` of a rebuild row).
+  if (![2, 3, 4, 5].includes(results.schema)) out.push(`schema is ${results.schema}, expected 2, 3, 4 or 5`);
   const has = (key) => Array.isArray(results[key]) && results[key].length > 0;
   const need = (path, why) => {
     const v = dig(results, path);
@@ -37,6 +38,10 @@ export const problems = (results, { smoke = false, noGit = false } = {}) => {
     need('edits', 'rebuild section');
     need('rebuildModes', 'rebuild section');
     if (results.schema >= 4) for (const r of results.rebuild) if (!r.unsupported && !r.failed && !(r.bytes > 0 && typeof r.runs === 'string')) out.push(`rebuild ${r.name} ${r.mode} ${r.tool}: no bytes or runs (rebuild section)`);
+    if (results.schema >= 5) {
+      need('starts', 'rebuild section');
+      for (const r of results.rebuild) if (!r.unsupported && !r.failed && !r.startFailed && !(r.starts?.length === results.starts && r.startMed > 0)) out.push(`rebuild ${r.name} ${r.mode} ${r.tool}: not ${results.starts} first builds (rebuild section)`);
+    }
   }
   if (has('dev')) {
     for (const [tool, path] of [['webpack', 'tools.webpackDevServer'], ['rspack', 'tools.rspackDevServer']]) if (results.dev.some((r) => r.tool === tool)) need(path, 'dev section');

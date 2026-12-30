@@ -38,7 +38,8 @@ const stamp = (file) => {
 // Wait until `file` holds text that `test` accepts and then stays unchanged for `quietMs`: a tool may write its output in pieces, and the piece
 // with the change need not be the last. The time returned is when the last change was seen: neither the quiet wait nor reading the file is part of it.
 // Polls the file's time and size and reads it only when those changed: with `before` (the file's stamp before the edit) about every 0.1 ms and
-// without reading what was there before, else every 2 ms.
+// without reading what was there before, else every 2 ms. For a file that is not there yet, `before` is `absent`.
+export const absent = 'absent';
 const nap = new Int32Array(new SharedArrayBuffer(4));
 export const waitFor = async (file, test, ms, running, quietMs = 50, before = null) => {
   const end = hr() + ms;
@@ -46,7 +47,7 @@ export const waitFor = async (file, test, ms, running, quietMs = 50, before = nu
   let found = null;
   while (hr() < end) {
     const now = stamp(file);
-    if (now !== seen) {
+    if (now !== seen && !(now === null && seen === absent)) {
       seen = now;
       found = null;
       const at = hr();
@@ -132,4 +133,47 @@ export const measureRebuild = async ({ tool, name, meta, mode, tools, workDir, e
   }
   if (result.times.length) Object.assign(result, { med: median(result.times), min: Math.min(...result.times) });
   return result;
+};
+
+// The first build in watch mode: from starting the tool to its first complete output, for each tool in turn, `starts` times each after a round that is
+// not counted. Every start has a new copy of the project and an empty output folder, so nothing is left of the start before (a cache, an old output).
+// The output file is looked at about every 0.1 ms; the memory of the tool is not sampled meanwhile, because that takes time from it.
+// opts: selected (the tools), name, meta, mode, tools (createTools result), workDir, starts. Returns { tool: { starts: [ms], failed } }.
+export const measureStarts = async ({ selected, name, meta, mode, tools, workDir, starts = 7, firstMs = 180000 }) => {
+  const results = Object.fromEntries(selected.map((tool) => [tool, { starts: [], failed: null }]));
+  for (let round = 0; round <= starts; round++) {
+    for (let k = 0; k < selected.length; k++) {
+      const tool = selected[(round + k) % selected.length];
+      const result = results[tool];
+      if (result.failed) continue;
+      const key = `${name}-${mode}-${tool}`;
+      const proj = join(workDir, 'start', key);
+      const dir = join(workDir, 'start-out', key);
+      let running = null;
+      try {
+        rmSync(dir, { recursive: true, force: true });
+        mkdirSync(dir, { recursive: true });
+        const out = join(dir, 'out.mjs');
+        const spec = tools[tool]({ entry: meta.entry, out, minify: mode === 'minify', map: false, dir, root: proj, meta, watch: true });
+        if (spec.unsupported) {
+          result.failed = `n/a: ${spec.unsupported}`;
+          continue;
+        }
+        copyProject(meta, proj);
+        const t0 = hr();
+        running = new Running(spec, { cwd: proj, sampleMs: 2 ** 30 });
+        const first = await waitFor(spec.produced ?? out, (text) => text.length > 0, firstMs, running, 50, absent);
+        if (first === null) throw new Error(`no first build: ${running.err.trim().split('\n').slice(-2).join(' | ').slice(0, 160)}`);
+        if (round > 0) result.starts.push(first - t0);
+      } catch (e) {
+        result.failed = String(e.message ?? e);
+      } finally {
+        if (running) await running.stop();
+        rmSync(proj, { recursive: true, force: true });
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
+  for (const result of Object.values(results)) if (result.starts.length) result.med = median(result.starts);
+  return results;
 };

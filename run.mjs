@@ -48,6 +48,8 @@ const doDev = flag('--dev');
 const doCheck = flag('--typecheck');
 const noBuild = flag('--no-build');
 const edits = Number(option('--edits', 7));
+// How often each tool's first build in watch mode is timed (with --rebuild).
+const starts = Number(option('--starts', 7));
 const rebuildModes = option('--rebuild-modes', 'plain,minify').split(',');
 // How each tool is started: 'direct' is the tool's own entry point (esbuild's and Parcel 3's native executables; `node <the package's bin file>` for the
 // Node tools), never the package manager's shell shim in node_modules/.bin, which would add a shell and a Node start-up to the time. Recorded in results.json.
@@ -114,8 +116,8 @@ const loadBefore = readLoad();
 const rows = [], rebuild = [], dev = [], typecheck = [];
 const save = () => {
   mkdirSync(dirname(resultsFile), { recursive: true });
-  const extra = { ...(doRebuild ? { rebuild, rebuildModes, edits } : {}), ...(doDev ? { dev, devNotes: noDevServer, devSkipped: Object.fromEntries(Object.entries(workloads).filter(([n, m]) => !m.web && (!only.length || only.includes(n))).map(([n, m]) => [n, m.webNote ?? 'not served to a browser'])) } : {}), ...(doCheck ? { typecheck } : {}) };
-  writeFileSync(resultsFile, JSON.stringify({ schema: 4, ...metadata(), load: { before: loadBefore, after: readLoad() }, env, runs, modes: modeNames, argv: process.argv.slice(2), rows, ...extra }, null, 1));
+  const extra = { ...(doRebuild ? { rebuild, rebuildModes, edits, starts } : {}), ...(doDev ? { dev, devNotes: noDevServer, devSkipped: Object.fromEntries(Object.entries(workloads).filter(([n, m]) => !m.web && (!only.length || only.includes(n))).map(([n, m]) => [n, m.webNote ?? 'not served to a browser'])) } : {}), ...(doCheck ? { typecheck } : {}) };
+  writeFileSync(resultsFile, JSON.stringify({ schema: 5, ...metadata(), load: { before: loadBefore, after: readLoad() }, env, runs, modes: modeNames, argv: process.argv.slice(2), rows, ...extra }, null, 1));
 };
 const fmt = (r) => (r.failed ? `FAILED ${r.failed}` : `med ${r.med?.toFixed(1)} ms  min ${r.min?.toFixed(1)} ms  rss ${r.rss?.toFixed(0)} MB`);
 // What a workload's program prints, from the first output of the build table that printed something; the rebuild measurements compare with it.
@@ -145,6 +147,15 @@ for (const [name, meta] of Object.entries(workloads)) {
         console.log(`${name.padEnd(9)} rebuild ${mode.padEnd(7)} ${tool.padEnd(8)} ${r.unsupported ? 'n/a: ' + r.unsupported : r.failed && !r.times.length ? 'FAILED ' + r.failed : `first build ${r.start?.toFixed(0)} ms, rebuild ${fmt(r)}  out ${r.bytes ?? '-'} B  runs ${r.runs}${r.failed ? ` (${r.failed})` : ''}`}`);
         save();
       }
+      // The first build once more, with the tools in turn and several times each: `start` above is one look, made every 2 ms.
+      const of = (tool) => rebuild.find((r) => r.name === name && r.mode === mode && r.tool === tool);
+      const able = selected.filter((tool) => !of(tool).unsupported && of(tool).start !== null);
+      const timed = await inFreshProcess('starts', { production, selected: able, name, mode, workDir, starts }).catch((e) => Object.fromEntries(able.map((tool) => [tool, { starts: [], failed: `harness: ${e.message}` }])));
+      for (const [tool, r] of Object.entries(timed)) {
+        Object.assign(of(tool), { starts: r.starts, startMed: r.med ?? null, ...(r.failed ? { startFailed: r.failed } : {}) });
+        console.log(`${name.padEnd(9)} start   ${mode.padEnd(7)} ${tool.padEnd(8)} ${r.failed ? 'FAILED ' + r.failed : `first build med ${r.med.toFixed(1)} ms  min ${Math.min(...r.starts).toFixed(1)} ms`}`);
+      }
+      save();
     }
   }
   if (doDev && meta.web) {

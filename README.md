@@ -70,6 +70,11 @@ benchmark, or `pnpm install`, outside it.
   whose output does not do what the others do. Each tool uses its default watcher: Pack, Parcel and the Node tools use the
   operating system's file events, and esbuild scans for changes in rounds. Parcel 2 has no minified
   watch mode and shows n/a there.
+- **First build in watch mode (with `--rebuild`):** from starting the tool in its watch mode to its first complete output, `--starts` times
+  each (7), after one round that is not counted. The tools run in turn, as in the build tables, and every start has a new copy of the
+  project and an empty output folder. The file is looked at about every 0.1 ms and must then stay unchanged for 50 ms; the time is that of
+  its last change. (Results from before 2026-12-30 have one time per tool, `start`, from looking every 2 ms: too coarse for tools that are
+  a millisecond apart.)
 - **Server start and HMR latency (`--dev`):** for the tools that have a development server (Pack `serve --hmr`, esbuild
   `--serve`, Vite, webpack with webpack-dev-server, rspack with `rspack serve`, Parcel 2 and Parcel 3 `serve`; rolldown and Rollup
   have none). No browser is used: a page load is imitated by asking for the page, the scripts it names and (for Vite, which does not bundle) every module those
@@ -171,12 +176,12 @@ Check out the bench commit named in the figure, build Pack at the commit it name
 [`holdout/`](holdout/README.md) bundles popular packages the benchmark does not use with two Pack binaries, to see that a
 change which helps the benchmark does not make other code worse.
 
-## Results schema (`schema: 4`)
+## Results schema (`schema: 5`)
 
 `date`, `pack.{version,sha256,commit}`, `bench.{commit,imageId,launch,rootfs}`, `node`, `tools.{esbuild,rolldown,rspack,vite,parcel2,parcel3}` (and `tools.{webpack,rollup}` when those were run),
 `machine.{cpu,logicalCpus,cpuset,memoryLimit,kernel,note}`, `load.{before,after}` (`/proc/loadavg`), `env`, `runs`, `modes`, `argv`, `rows`,
 and, when the flags were given, `rebuild` (with `rebuildModes`, `edits`), `dev` (with `devNotes`) and `typecheck`, each with the versions of what it used
-(`tools.{typescript,tsCheckerRspackPlugin,forkTsCheckerWebpackPlugin,webpackDevServer,rspackDevServer}`). Schema 4 adds `bytes` and `runs` to every finished rebuild row. Schema 2 files (build tables only) and schema 3 files are still
+(`tools.{typescript,tsCheckerRspackPlugin,forkTsCheckerWebpackPlugin,webpackDevServer,rspackDevServer}`). Schema 4 adds `bytes` and `runs` to every finished rebuild row. Schema 5 adds `starts` (how many) and, to every rebuild row, `starts` (the times), `startMed` and, if it did not finish, `startFailed`; `start` is still the one look of before, made every 2 ms. Schema 2 files (build tables only) and schema 3 files are still
 accepted.
 `tools/check-results.mjs` fails on any missing field, on fewer than 7 runs, or on a `bench.commit` that is not on `origin/main`.
 

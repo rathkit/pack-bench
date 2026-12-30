@@ -1,4 +1,4 @@
-// Turns a results.json (schema 2 to 4) into the Markdown of Pack's docs/benchmarks.md.
+// Turns a results.json (schema 2 to 5) into the Markdown of Pack's docs/benchmarks.md.
 //   node tools/report.mjs FILE.json                 print the Machine paragraph and the tables
 //   node tools/report.mjs FILE.json --into PATH     replace what is between <!-- pack-bench:begin --> and <!-- pack-bench:end --> in PATH
 //   node tools/report.mjs --self-test               run on tools/fixtures/results.json (for CI)
@@ -99,6 +99,18 @@ const extraSections = (res) => {
     const first = res.rebuild.filter((r) => r.mode === res.rebuildModes[0] && r.start != null);
     parts.push(`Each tool runs in its own watch mode on a writable copy of the project, the first build is waited for, then one file of the project is changed ${res.edits} times (each change appends one statement), and the time from writing the file to the output file holding the statement is taken; the median of the ${res.edits} is shown. ${first.length ? '' : ''}`.trim());
     if (res.rebuild.some((r) => broken(r.runs))) parts.push('', markNote);
+    if (res.rebuild.some((r) => r.starts?.length)) {
+      parts.push('', '## First build in watch mode (median ms, lower is better)', '', `From starting the tool in its watch mode to its first complete output; ${res.starts} times each, the tools in turn, each time on a new copy of the project.`, '');
+      for (const mode of res.rebuildModes) {
+        const tools = Object.keys(labels).filter((t) => res.rebuild.some((r) => r.tool === t));
+        parts.push(`${modeTitles[mode] ?? mode}:`, '', `| | ${tools.map((t) => labels[t]).join(' | ')} |`, `|---|${tools.map(() => '---').join('|')}|`);
+        for (const w of names.filter((n) => res.rebuild.some((r) => r.name === n))) {
+          parts.push(`| ${workloadNames[w]} | ${tools.map((t) => { const r = res.rebuild.find((x) => x.name === w && x.mode === mode && x.tool === t); return !r || !r.starts?.length ? (r?.unsupported ? 'n/a' : 'failed') : mark(fmtMs(r.startMed), r.runs); }).join(' | ')} |`);
+        }
+        parts.push('');
+      }
+      parts.pop();
+    }
   }
   if (res.dev?.length) {
     const tools = Object.keys(labels).filter((t) => res.dev.some((r) => r.tool === t));
@@ -168,6 +180,14 @@ if (args.includes('--self-test')) {
   if (problems(four, { noGit: true }).length || report(four).includes('†')) throw new Error('a complete schema 4 file was refused or marked');
   four.rebuild.find((r) => r.times?.length).runs = 'fails';
   if (!report(four).includes(' † |')) throw new Error('the time of a broken output is not marked');
+  // schema 5: the first build in watch mode is timed several times, by every tool that has a watch mode.
+  const five = JSON.parse(JSON.stringify(four));
+  five.schema = 5;
+  five.starts = 3;
+  if (!problems(five, { noGit: true }).some((p) => p.includes('not 3 first builds'))) throw new Error('schema 5 without first builds was accepted');
+  for (const r of five.rebuild) Object.assign(r, { starts: [2, 3, 4], startMed: 3 });
+  if (problems(five, { noGit: true }).length) throw new Error(`a complete schema 5 file was refused: ${problems(five, { noGit: true })}`);
+  if (!report(five).includes('## First build in watch mode') || report(four).includes('## First build in watch mode')) throw new Error('the table of first builds is missing, or made from nothing');
   console.log('report: self-test ok');
 } else if (args.length) {
   const into = args.indexOf('--into') >= 0 ? args[args.indexOf('--into') + 1] : null;

@@ -40,7 +40,7 @@ jobs:
           CPUSET: 0-3
       # The warm-rebuild, development-server and type-check measurements, once, on two workloads and three tools.
       - name: One rebuild, one server start, one type check
-        run: container/run.sh --pack-bin "$RUNNER_TEMP/rkp/rkp" -- --runs 1 --no-build --rebuild --rebuild-modes plain --dev --typecheck --edits 1 --tools rathkit,esbuild,vite datefns tsapp500
+        run: container/run.sh --pack-bin "$RUNNER_TEMP/rkp/rkp" -- --runs 1 --no-build --rebuild --rebuild-modes plain --dev --typecheck --edits 1 --starts 1 --tools rathkit,esbuild,vite datefns tsapp500
         env:
           HOST_NOTE: GitHub-hosted runner, smoke test, not for publication
           CPUSET: 0-3
