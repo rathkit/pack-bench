@@ -26,8 +26,6 @@ if [ -n "$need" ] && [ "$(printf '%s\n2.41\n' "$need" | sort -V | tail -1)" != "
   echo "run.sh: the binary needs glibc $need, the image has 2.41; build it with container/build-pack.sh" >&2; exit 2
 fi
 pack_commit=$(cat "$(dirname "$pack_bin")/COMMIT" 2>/dev/null || true)
-load=$(cut -d' ' -f1 /proc/loadavg)
-idle=$(awk -v l="$load" 'BEGIN { print (l < 1.0) ? 1 : 0 }')
 snapshot=
 if [ "$publish" = 1 ]; then
   [ -z "$(git status --porcelain)" ] || { echo "run.sh --publish: the working tree is not clean" >&2; exit 2; }
@@ -35,10 +33,7 @@ if [ "$publish" = 1 ]; then
   runs=7; prev=
   for a in "$@"; do [ "$prev" = --runs ] && runs=$a; prev=$a; done
   [ "$runs" -ge 7 ] || { echo "run.sh --publish: --runs must be 7 or more" >&2; exit 2; }
-  [ "$idle" = 1 ] || { echo "run.sh --publish: the machine is not idle (1-minute load $load, need below 1.0)" >&2; exit 2; }
   snapshot=${SNAPSHOT:-20261105T000000Z}
-elif [ "$idle" != 1 ]; then
-  echo "run.sh: warning: the machine is not idle (1-minute load $load); do not publish this run" >&2
 fi
 
 bench_commit=$(git rev-parse HEAD)
@@ -46,6 +41,14 @@ dirty=; [ -z "$(git status --porcelain)" ] || dirty=-dirty
 image=pack-bench:$bench_commit$dirty
 "$engine" build --build-arg BENCH_COMMIT="$bench_commit$dirty" --build-arg SNAPSHOT="$snapshot" -t "$image" -f container/Containerfile .
 image_id=$("$engine" image inspect --format '{{.Id}}' "$image")
+# The load is read after the build, which is itself load: the machine has to be quiet when the timed run starts, not before the image is made.
+load=$(cut -d' ' -f1 /proc/loadavg)
+idle=$(awk -v l="$load" 'BEGIN { print (l < 1.0) ? 1 : 0 }')
+if [ "$publish" = 1 ]; then
+  [ "$idle" = 1 ] || { echo "run.sh --publish: the machine is not idle (1-minute load $load, need below 1.0)" >&2; exit 2; }
+elif [ "$idle" != 1 ]; then
+  echo "run.sh: warning: the machine is not idle (1-minute load $load); do not publish this run" >&2
+fi
 mkdir -p results
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 # Same cpuset and memory for every tool in a run. No --cpus (a CFS quota throttles multithreaded tools unevenly).
